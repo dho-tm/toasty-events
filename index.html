@@ -666,9 +666,9 @@
     }
 
     function openContactModal(eventId, eventTitle) {
+      document.getElementById('contact-form').reset();
       document.getElementById('modal-event-id').value = eventId;
       document.getElementById('modal-event-title').innerText = `Contact Organizer: ${eventTitle}`;
-      document.getElementById('contact-form').reset();
       document.getElementById('modal-alert').style.display = 'none';
       document.getElementById('contact-modal').style.display = 'flex';
     }
