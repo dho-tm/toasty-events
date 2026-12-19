@@ -50,8 +50,10 @@ you directly.
    the title, description, date, time, timezone, format
    (in-person, web conference, or hybrid), and organizer email(s).
 2. You'll receive an email with your event's personal registration
-   link to share, plus a delete link if you need to cancel (you'll
-   be asked to confirm before anything is removed).
+   link to share, an **Edit Event / Add Photo** button to change
+   details or upload a photo (up to 10 MB, no image hosting
+   needed), plus a delete link if you need to cancel (you'll be
+   asked to confirm before anything is removed).
 3. Your event appears on the public page right away, with a live
    subscriber count. Exact addresses and meeting links stay private
    until someone registers.
