@@ -1,18 +1,59 @@
 # Toasty Events
 
-Simple Event organizer — upcoming Toastmasters events, with registration links
-and a contact-the-organizer form.
+**Upcoming Toastmasters events, with one-click registration and reminders.**
 
-This repository hosts the public web pages on GitHub Pages: the events
-page (`index.html`) and the manage-subscriptions page
-(`unsubscribe.html`, reached via signed links in confirmation/reminder
-emails). The pages are a static front end: event data, organizer
-messages, and subscription changes go through the Toasty Events Google
-Apps Script web app API, which reads the events spreadsheet and sends
-email server-side. Organizer email addresses are never exposed to the
-pages. Each event gets its own Google registration form (email + name);
-the events page links straight to it.
+👉 **Browse events:** https://dho-tm.github.io/toasty-events/
 
-The page previously lived inside Apps Script's HtmlService, which some
-browsers (notably Safari) fail to render. Serving the same page from
-GitHub Pages avoids that wrapper.
+Toasty Events is a simple way for Toastmasters clubs and districts to
+share events — contests, open houses, training sessions, special
+meetings — and for people to sign up and actually show up.
+
+## Why people care
+
+- **For attendees:** see what's coming up, register in seconds with
+  just your name and email (no account needed), and get a confirmation
+  email with the full details, a calendar invite, and a reminder
+  before the event starts.
+- **For organizers:** publish an event with a short form and get a
+  shareable registration link, a subscriber list (CSV) with your
+  reminder, and messages from interested people — without exposing
+  your email address on the public page.
+- **Privacy by design:** the public page and registration forms show
+  only the city, never the street address or web conference link.
+  Full details are emailed after you register.
+- **Easy to leave:** every confirmation and reminder email has a
+  personal manage-subscriptions link where you can unsubscribe from
+  any event with a checkbox — no account, no password.
+
+## How to use it
+
+### Attending an event
+
+1. Open the [events page](https://dho-tm.github.io/toasty-events/).
+2. Click **Subscribe / Register** on an event and enter your email
+   and name.
+3. Check your inbox for the confirmation with the full location or
+   web conference link, plus an "Add to Google Calendar" button and
+   a calendar (.ics) attachment.
+4. You'll get one reminder shortly before the event starts.
+5. Changed your mind? Use the **Manage subscriptions / unsubscribe**
+   link in any email from ToastEvents.
+
+Questions about an event? Use **Contact Organizer** on the event card
+— your message goes straight to the organizer, and they can reply to
+you directly.
+
+### Organizing an event
+
+1. Click **Create Event** on the
+   [events page](https://dho-tm.github.io/toasty-events/) and fill in
+   the title, description, date, time, timezone, format
+   (in-person, web conference, or hybrid), and organizer email(s).
+2. You'll receive an email with your event's personal registration
+   link to share, plus a delete link if you need to cancel (you'll
+   be asked to confirm before anything is removed).
+3. Your event appears on the public page right away, with a live
+   subscriber count. Exact addresses and meeting links stay private
+   until someone registers.
+4. Shortly before the event, you and your subscribers get a
+   reminder; yours includes the attendee list as a CSV attachment.
