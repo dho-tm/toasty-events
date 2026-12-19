@@ -600,7 +600,7 @@
               </div>
 
               <div class="card-actions">
-                <a href="${event.prefilledRegisterUrl}" target="_blank" class="btn btn-primary">
+                <a href="${event.registerUrl || event.prefilledRegisterUrl}" target="_blank" class="btn btn-primary">
                   Subscribe / Register
                 </a>
                 <button class="btn btn-outline" onclick="toggleDetails('${event.eventId}')" id="toggle-btn-${event.eventId}">
@@ -641,9 +641,6 @@
               <button class="btn btn-contact" onclick="openContactModal('${event.eventId}', '${escapeJs(event.title)}')">
                 ✉️ Contact Organizer
               </button>
-              <a href="${event.prefilledRegisterUrl}" target="_blank" class="btn btn-primary">
-                Subscribe / Register
-              </a>
             </div>
           </div>
         `;
