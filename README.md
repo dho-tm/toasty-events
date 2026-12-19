@@ -18,7 +18,7 @@ meetings — and for people to sign up and actually show up.
   shareable registration link, a subscriber list (CSV) with your
   reminder, and messages from interested people — without exposing
   your email address on the public page.
-- **Privacy by design:** the public page and registration forms show
+- **Privacy by design:** the public page and registration page show
   only the city, never the street address or web conference link.
   Full details are emailed after you register.
 - **Easy to leave:** every confirmation and reminder email has a
@@ -50,9 +50,8 @@ you directly.
    the title, description, date, time, timezone, format
    (in-person, web conference, or hybrid), and organizer email(s).
 2. You'll receive an email with your event's personal registration
-   link to share, an **Edit Event / Add Photo** button to change
-   details or upload a photo (up to 10 MB, no image hosting
-   needed), plus a delete link if you need to cancel (you'll be
+   link to share, an **Edit Event** button to change details,
+   plus a delete link if you need to cancel (you'll be
    asked to confirm before anything is removed).
 3. Your event appears on the public page right away, with a live
    subscriber count. Exact addresses and meeting links stay private

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ToastEvents - Register</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #f87171;
+      --success: #34d399;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 2rem 1rem;
+      min-height: 100vh;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    header { margin-bottom: 2rem; }
+    header h1 {
+      font-size: 2.25rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #818cf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+    header p { color: var(--text-muted); font-size: 1.05rem; }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 1.5rem;
+    }
+    #loader { text-align: center; padding: 3rem 1rem; color: var(--text-muted); }
+    .spinner {
+      width: 44px; height: 44px;
+      border: 4px solid var(--card-border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 1rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .event-photo {
+      width: 100%;
+      max-height: 320px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+    }
+    .event-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .event-meta { color: var(--text-muted); margin-bottom: 1rem; }
+    .event-desc { margin-bottom: 1.25rem; white-space: pre-wrap; }
+    .hint { color: var(--text-muted); margin-bottom: 1.25rem; }
+    .btn {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: white;
+      padding: 0.75rem 1.6rem;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .alert {
+      display: none;
+      padding: 1rem 1.25rem;
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+      font-size: 0.98rem;
+    }
+    .alert.error { background: rgba(248, 113, 113, 0.12); border: 1px solid var(--danger); color: #fecaca; }
+    .alert.success { background: rgba(52, 211, 153, 0.12); border: 1px solid var(--success); color: #a7f3d0; }
+    label.field-label { display: block; font-weight: 600; margin-bottom: 0.5rem; }
+    input[type="email"], input[type="text"] {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--bg);
+      color: var(--text-main);
+      font-size: 1rem;
+      margin-bottom: 1rem;
+    }
+    .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    footer { margin-top: 2rem; text-align: center; }
+    footer a { color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Register</h1>
+      <p>Sign up for event details and a reminder.</p>
+    </header>
+    <div class="card">
+      <div id="alert" class="alert" role="alert"></div>
+      <div id="loader">
+        <div class="spinner"></div>
+        <p>Loading event…</p>
+      </div>
+      <div id="content" style="display:none"></div>
+    </div>
+    <footer><a href="./">← All upcoming events</a></footer>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxiVWpvAKU0YfO9w_xU2h-A05HxW1IOcMHXV0GdP8OxA5uoh9vwJ4PiIEgQ7OMfN2dO0g/exec';
+    const eventId = new URLSearchParams(location.search).get('event') || '';
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+      ));
+    }
+    function showAlert(type, msg) {
+      const el = document.getElementById('alert');
+      el.className = 'alert ' + type;
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+    function hideAlert() {
+      document.getElementById('alert').style.display = 'none';
+    }
+
+    async function load() {
+      const loader = document.getElementById('loader');
+      const content = document.getElementById('content');
+      if (!eventId) {
+        loader.innerHTML = '<p>This page needs an event link. <a href="./" style="color:var(--primary)">Browse upcoming events</a> to register.</p>';
+        return;
+      }
+      try {
+        const res = await fetch(API_URL + '?action=events');
+        const data = await res.json();
+        const ev = (data.events || []).find(e => e.eventId === eventId);
+        if (!ev) {
+          loader.innerHTML = '<p>This event could not be found. It may have ended or been removed. <a href="./" style="color:var(--primary)">Browse upcoming events</a>.</p>';
+          return;
+        }
+        document.title = 'Register: ' + ev.title;
+        const meta = [ev.formattedDateTime, ev.format, ev.city].filter(Boolean).join(' · ');
+        content.innerHTML =
+          (ev.imageUrl ? '<img class="event-photo" src="' + esc(ev.imageUrl) + '" alt="">' : '') +
+          '<div class="event-title">' + esc(ev.title) + '</div>' +
+          '<div class="event-meta">' + esc(meta) + '</div>' +
+          (ev.description ? '<div class="event-desc">' + esc(ev.description) + '</div>' : '') +
+          '<p class="hint">Register with your name and email. The full location / joining details and a reminder will be emailed to you.</p>' +
+          '<label class="field-label" for="reg-name">Your name</label>' +
+          '<input type="text" id="reg-name" autocomplete="name" required>' +
+          '<label class="field-label" for="reg-email">Your email</label>' +
+          '<input type="email" id="reg-email" autocomplete="email" required>' +
+          '<div class="hp" aria-hidden="true"><label>Website<input type="text" id="reg-website" tabindex="-1" autocomplete="off"></label></div>' +
+          '<button class="btn" id="reg-btn" type="button">Register</button>';
+        loader.style.display = 'none';
+        content.style.display = 'block';
+        document.getElementById('reg-btn').addEventListener('click', register);
+      } catch (err) {
+        loader.innerHTML = '<p>Could not load this event. Please try again in a moment.</p>';
+      }
+    }
+
+    async function register() {
+      hideAlert();
+      const btn = document.getElementById('reg-btn');
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const website = document.getElementById('reg-website').value;
+      if (!name || !email) {
+        showAlert('error', 'Please enter your name and email.');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Registering…';
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'registerForEvent', eventId, name, email, website })
+        });
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById('content').innerHTML =
+            '<div class="event-title">You\'re registered 🎉</div>' +
+            '<p class="hint">' + esc(data.message || 'A confirmation email is on its way.') + '</p>' +
+            '<a class="btn" href="./">See all upcoming events</a>';
+        } else {
+          showAlert('error', data.error || 'Registration failed. Please try again.');
+          btn.disabled = false;
+          btn.textContent = 'Register';
+        }
+      } catch (err) {
+        showAlert('error', 'Registration failed. Please try again.');
+        btn.disabled = false;
+        btn.textContent = 'Register';
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>

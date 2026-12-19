@@ -161,7 +161,7 @@
   <div class="container">
     <header>
       <h1>Edit Event</h1>
-      <p id="subtitle">Review your event details, make changes, or add a photo.</p>
+      <p id="subtitle">Review your event details and make changes.</p>
     </header>
 
     <div id="alert" class="alert"></div>
@@ -174,12 +174,13 @@
     </div>
 
     <div id="edit-section" style="display:none;">
-      <div class="card">
+      <!-- Photo upload temporarily hidden (Dec 19, 2026) pending a decision on keeping it. -->
+      <div class="card" style="display:none;">
         <h2>Event Photo</h2>
         <div id="photo-area"></div>
         <label class="field-label" for="photo-input" id="photo-label">Upload a photo</label>
-        <input type="file" id="photo-input" accept="image/jpeg,image/png,image/gif,image/webp">
-        <p class="field-help">JPEG, PNG, GIF, or WebP, up to 10 MB. The photo is removed automatically when the event ends or is deleted.</p>
+        <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp">
+        <p class="field-help">JPEG, PNG, or WebP, up to 7 MB. The photo is removed automatically when the event ends or is deleted.</p>
         <div class="btn-row">
           <button id="upload-btn" class="btn">Upload Photo</button>
           <button id="remove-photo-btn" class="btn danger" style="display:none;">Remove Photo</button>
@@ -269,7 +270,7 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbxiVWpvAKU0YfO9w_xU2h-A05HxW1IOcMHXV0GdP8OxA5uoh9vwJ4PiIEgQ7OMfN2dO0g/exec';
-    const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+    const MAX_PHOTO_BYTES = 7 * 1024 * 1024;
     const token = new URLSearchParams(window.location.search).get('token') || '';
 
     const alertBox = document.getElementById('alert');
@@ -464,7 +465,7 @@
         return;
       }
       if (file.size > MAX_PHOTO_BYTES) {
-        showAlert('That photo is ' + (file.size / 1024 / 1024).toFixed(1) + ' MB — the maximum is 10 MB.', 'error');
+        showAlert('That photo is ' + (file.size / 1024 / 1024).toFixed(1) + ' MB — the maximum is 7 MB.', 'error');
         return;
       }
       const btn = document.getElementById('upload-btn');

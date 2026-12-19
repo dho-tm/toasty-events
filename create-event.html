@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ToastEvents - Create Event</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #f87171;
+      --success: #34d399;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 2rem 1rem;
+      min-height: 100vh;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    header { margin-bottom: 2rem; }
+    header h1 {
+      font-size: 2.25rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #818cf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+    header p { color: var(--text-muted); font-size: 1.05rem; }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 1.5rem;
+    }
+    label.field-label { display: block; font-weight: 600; margin-bottom: 0.5rem; }
+    input[type="text"], input[type="email"], input[type="url"],
+    input[type="date"], input[type="time"], select, textarea {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--bg);
+      color: var(--text-main);
+      font-size: 1rem;
+      font-family: inherit;
+      margin-bottom: 1rem;
+      color-scheme: dark;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 560px) { .two-col { grid-template-columns: 1fr; } }
+    .field-help { color: var(--text-muted); font-size: 0.9rem; margin: -0.5rem 0 1rem; }
+    .duration-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: -0.25rem 0 1rem; align-items: center; }
+    .duration-row span { color: var(--text-muted); font-size: 0.92rem; }
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--primary); }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: white; font-weight: 600; }
+    .when-summary {
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid var(--primary);
+      border-radius: 12px;
+      padding: 0.85rem 1.1rem;
+      margin-bottom: 1.25rem;
+      display: none;
+    }
+    .btn {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: white;
+      padding: 0.75rem 1.6rem;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .alert {
+      display: none;
+      padding: 1rem 1.25rem;
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+      font-size: 0.98rem;
+    }
+    .alert.error { background: rgba(248, 113, 113, 0.12); border: 1px solid var(--danger); color: #fecaca; }
+    .alert.success { background: rgba(52, 211, 153, 0.12); border: 1px solid var(--success); color: #a7f3d0; }
+    .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    footer { margin-top: 2rem; text-align: center; }
+    footer a { color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Create Event</h1>
+      <p>Publish an event and get a registration link to share. No account needed — your organizer links arrive by email.</p>
+    </header>
+    <div class="card">
+      <div id="alert" class="alert" role="alert"></div>
+      <div id="form-wrap">
+        <label class="field-label" for="f-title">Title of Event</label>
+        <input type="text" id="f-title" required>
+
+        <label class="field-label" for="f-description">Description of Event</label>
+        <textarea id="f-description"></textarea>
+
+        <label class="field-label" for="f-date">Date of Event</label>
+        <input type="date" id="f-date" required>
+
+        <div class="two-col">
+          <div>
+            <label class="field-label" for="f-start">Start Time</label>
+            <input type="time" id="f-start" step="900" required>
+          </div>
+          <div>
+            <label class="field-label" for="f-end">End Time</label>
+            <input type="time" id="f-end" step="900" required>
+          </div>
+        </div>
+
+        <div class="duration-row" id="duration-row">
+          <span>Duration:</span>
+          <button type="button" class="chip" data-min="30">30 min</button>
+          <button type="button" class="chip" data-min="60">1 hour</button>
+          <button type="button" class="chip" data-min="90">1.5 hours</button>
+          <button type="button" class="chip" data-min="120">2 hours</button>
+          <button type="button" class="chip" data-min="180">3 hours</button>
+        </div>
+
+        <label class="field-label" for="f-timezone">Timezone of Event</label>
+        <select id="f-timezone">
+          <option>America/Los_Angeles</option>
+          <option>America/Denver</option>
+          <option>America/Chicago</option>
+          <option>America/New_York</option>
+          <option>Europe/London</option>
+          <option>Europe/Paris</option>
+          <option>Asia/Tokyo</option>
+          <option>Asia/Singapore</option>
+          <option>Australia/Sydney</option>
+          <option>UTC</option>
+        </select>
+
+        <div class="when-summary" id="when-summary"></div>
+
+        <label class="field-label" for="f-info-url">Additional event info url (optional)</label>
+        <input type="url" id="f-info-url" placeholder="https://example.com/more-info">
+
+        <label class="field-label" for="f-format">Event Format</label>
+        <select id="f-format">
+          <option>Web Conference</option>
+          <option>In-Person</option>
+          <option>Hybrid</option>
+        </select>
+
+        <div id="webconf-row">
+          <label class="field-label" for="f-webconf">Web Conference URL</label>
+          <input type="url" id="f-webconf" placeholder="https://...">
+          <p class="field-help">Only emailed to people after they register — never shown publicly.</p>
+        </div>
+
+        <div id="location-row">
+          <label class="field-label" for="f-location">Location Details</label>
+          <textarea id="f-location" style="min-height:70px"></textarea>
+          <p class="field-help">Only the city is shown publicly; the full address is emailed after registering.</p>
+        </div>
+
+        <label class="field-label" for="f-organizers">Email(s) of Organizers</label>
+        <input type="text" id="f-organizers" autocomplete="email">
+        <p class="field-help">Separate multiple emails with commas. Your edit, photo, and registration links are emailed here.</p>
+
+        <div class="hp" aria-hidden="true"><label>Website<input type="text" id="f-website" tabindex="-1" autocomplete="off"></label></div>
+
+        <button class="btn" id="create-btn" type="button">Create Event</button>
+      </div>
+      <div id="done" style="display:none"></div>
+    </div>
+    <footer><a href="./">← All upcoming events</a></footer>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxiVWpvAKU0YfO9w_xU2h-A05HxW1IOcMHXV0GdP8OxA5uoh9vwJ4PiIEgQ7OMfN2dO0g/exec';
+    const $ = id => document.getElementById(id);
+    let durationMin = 60;
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+      ));
+    }
+    function showAlert(type, msg) {
+      const el = $('alert');
+      el.className = 'alert ' + type;
+      el.textContent = msg;
+      el.style.display = 'block';
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function toMinutes(t) {
+      const m = /^(\d{1,2}):(\d{2})$/.exec(t || '');
+      return m ? (+m[1]) * 60 + (+m[2]) : null;
+    }
+    function toTimeStr(mins) {
+      mins = ((mins % 1440) + 1440) % 1440;
+      return pad(Math.floor(mins / 60)) + ':' + pad(mins % 60);
+    }
+    function fmt12(t) {
+      const mins = toMinutes(t);
+      if (mins === null) return '';
+      let h = Math.floor(mins / 60);
+      const ap = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return h + ':' + pad(mins % 60) + ' ' + ap;
+    }
+
+    function syncEndFromDuration() {
+      const start = toMinutes($('f-start').value);
+      if (start === null) return;
+      $('f-end').value = toTimeStr(start + durationMin);
+      updateSummary();
+    }
+    function markChips() {
+      document.querySelectorAll('#duration-row .chip').forEach(chip => {
+        chip.classList.toggle('active', +chip.dataset.min === durationMin);
+      });
+    }
+    function updateSummary() {
+      const date = $('f-date').value;
+      const start = $('f-start').value;
+      const end = $('f-end').value;
+      const box = $('when-summary');
+      if (!date || !start || !end) { box.style.display = 'none'; return; }
+      const d = new Date(date + 'T12:00:00');
+      const dateLabel = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+      const s = toMinutes(start), e = toMinutes(end);
+      const dur = e > s ? ' (' + ((e - s) / 60).toString().replace(/\.5$/, '.5') + ' hr)' : '';
+      box.textContent = '📅 ' + dateLabel + ', ' + fmt12(start) + ' – ' + fmt12(end) + dur + ' · ' + $('f-timezone').value;
+      box.style.display = 'block';
+    }
+    function syncFormatRows() {
+      const format = $('f-format').value;
+      $('webconf-row').style.display = (format === 'Web Conference' || format === 'Hybrid') ? '' : 'none';
+      $('location-row').style.display = (format === 'In-Person' || format === 'Hybrid') ? '' : 'none';
+    }
+
+    // Sensible defaults: next Saturday, 10:00 AM, 1 hour, local timezone.
+    (function init() {
+      const now = new Date();
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7));
+      $('f-date').value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      $('f-date').min = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+      $('f-start').value = '10:00';
+      const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const tzSelect = $('f-timezone');
+      if ([...tzSelect.options].some(o => o.value === localTz)) tzSelect.value = localTz;
+      markChips();
+      syncEndFromDuration();
+      syncFormatRows();
+    })();
+
+    document.querySelectorAll('#duration-row .chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        durationMin = +chip.dataset.min;
+        markChips();
+        syncEndFromDuration();
+      });
+    });
+    $('f-start').addEventListener('change', syncEndFromDuration);
+    $('f-end').addEventListener('change', () => {
+      const s = toMinutes($('f-start').value), e = toMinutes($('f-end').value);
+      if (s !== null && e !== null && e > s) { durationMin = e - s; markChips(); }
+      updateSummary();
+    });
+    ['f-date', 'f-timezone'].forEach(id => $(id).addEventListener('change', updateSummary));
+    $('f-format').addEventListener('change', syncFormatRows);
+
+    $('create-btn').addEventListener('click', async () => {
+      $('alert').style.display = 'none';
+      const fields = {
+        title: $('f-title').value.trim(),
+        description: $('f-description').value.trim(),
+        dateStr: $('f-date').value,
+        startTimeStr: $('f-start').value,
+        endTimeStr: $('f-end').value,
+        timezone: $('f-timezone').value,
+        infoUrl: $('f-info-url').value.trim(),
+        format: $('f-format').value,
+        webConfUrl: $('f-webconf').value.trim(),
+        locationDetails: $('f-location').value.trim(),
+        organizerEmails: $('f-organizers').value.trim()
+      };
+      if (!fields.title) return showAlert('error', 'Please enter a title.');
+      if (!fields.dateStr || !fields.startTimeStr || !fields.endTimeStr) {
+        return showAlert('error', 'Please pick a date, start time, and end time.');
+      }
+      if (toMinutes(fields.endTimeStr) <= toMinutes(fields.startTimeStr)) {
+        return showAlert('error', 'End time must be after start time.');
+      }
+      if (!fields.organizerEmails) return showAlert('error', 'Please enter at least one organizer email.');
+
+      const btn = $('create-btn');
+      btn.disabled = true;
+      btn.textContent = 'Creating…';
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'createEvent', fields, website: $('f-website').value })
+        });
+        const data = await res.json();
+        if (data.success) {
+          $('form-wrap').style.display = 'none';
+          $('done').innerHTML =
+            '<h2 style="margin-bottom:0.75rem">Your event is live 🎉</h2>' +
+            '<p style="color:var(--text-muted);margin-bottom:1.25rem">' + esc(data.message || '') + '</p>' +
+            (data.registerUrl
+              ? '<p style="margin-bottom:1.25rem">Share this registration link:<br><a href="' + esc(data.registerUrl) + '" style="color:var(--primary);word-break:break-all">' + esc(data.registerUrl) + '</a></p>'
+              : '') +
+            '<a class="btn" href="./">See all upcoming events</a>';
+          $('done').style.display = 'block';
+        } else {
+          showAlert('error', data.error || 'Could not create the event. Please try again.');
+          btn.disabled = false;
+          btn.textContent = 'Create Event';
+        }
+      } catch (err) {
+        showAlert('error', 'Could not create the event. Please try again.');
+        btn.disabled = false;
+        btn.textContent = 'Create Event';
+      }
+    });
+  </script>
+</body>
+</html>
