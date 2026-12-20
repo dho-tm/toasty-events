@@ -60,6 +60,11 @@
       color-scheme: dark;
     }
     textarea { min-height: 110px; resize: vertical; }
+    /* iOS Safari date/time inputs overflow their card without this. */
+    input[type="date"], input[type="time"] {
+      -webkit-appearance: none; appearance: none;
+      max-width: 100%; min-width: 0;
+    }
     .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
     @media (max-width: 560px) { .two-col { grid-template-columns: 1fr; } }
     .field-help { color: var(--text-muted); font-size: 0.9rem; margin: -0.5rem 0 1rem; }
@@ -172,8 +177,8 @@
 
         <label class="field-label" for="f-format">Event Format</label>
         <select id="f-format">
-          <option>Web Conference</option>
           <option>In-Person</option>
+          <option>Web Conference</option>
           <option>Hybrid</option>
         </select>
 
@@ -184,9 +189,19 @@
         </div>
 
         <div id="location-row">
-          <label class="field-label" for="f-location">Location Details</label>
-          <textarea id="f-location" style="min-height:70px"></textarea>
-          <p class="field-help">Only the city is shown publicly (include it as "City, ST", e.g. Fremont, CA); the full address is emailed after registering.</p>
+          <label class="field-label" for="f-venue">Venue Name <span style="font-weight:normal">(optional)</span></label>
+          <input type="text" id="f-venue" placeholder="e.g. Us Together Center">
+          <label class="field-label" for="f-street">Street Address</label>
+          <input type="text" id="f-street" placeholder="e.g. 3755 Washington Blvd">
+          <label class="field-label" for="f-city">City</label>
+          <input type="text" id="f-city" placeholder="e.g. Fremont">
+          <p class="field-help">Only the city is shown publicly; the venue and street address are emailed after registering.</p>
+          <label class="field-label" for="f-region">State / Province / Region <span style="font-weight:normal">(optional)</span></label>
+          <input type="text" id="f-region" placeholder="e.g. CA">
+          <label class="field-label" for="f-postal">Postal Code <span style="font-weight:normal">(optional)</span></label>
+          <input type="text" id="f-postal">
+          <label class="field-label" for="f-country">Country</label>
+          <select id="f-country"></select>
         </div>
 
         <label class="field-label" for="f-organizers">Email(s) of Organizers</label>
@@ -268,6 +283,15 @@
       $('location-row').style.display = (format === 'In-Person' || format === 'Hybrid') ? '' : 'none';
     }
 
+
+    (function fillCountries() {
+      const sel = document.getElementById('f-country');
+      const names = new Intl.DisplayNames(['en'], { type: 'region' });
+      const codes = 'US CA MX GT BZ HN SV NI CR PA CU DO HT JM BS TT BB LC GD VC AG DM KN AR BO BR CL CO EC GY PY PE SR UY VE GB IE FR DE ES PT IT NL BE CH AT PL CZ SK HU RO BG HR RS BA ME MK AL GR SE NO DK FI IS EE LV LT MT CY LU MC AD LI SM VA UA BY MD RU TR IL AE SA QA KW OM BH JO LB EG MA TN DZ NG GH KE ZA ET TZ UG ZM ZW BW NA MZ AO SN CI CM IN PK BD LK NP BT MV AF CN JP KR TW HK SG MY TH VN PH ID MM KH LA BN AU NZ PG FJ SB VU WS TO KI'.split(' ');
+      const opts = codes.map(c => [names.of(c), c]).sort((a, b) => a[0].localeCompare(b[0]));
+      sel.innerHTML = opts.map(([n]) => '<option' + (n === 'United States' ? ' selected' : '') + '>' + n + '</option>').join('');
+    })();
+
     // Sensible defaults: next Saturday, 10:00 AM, 1 hour, local timezone.
     (function init() {
       const now = new Date();
@@ -312,7 +336,12 @@
         infoUrl: $('f-info-url').value.trim(),
         format: $('f-format').value,
         webConfUrl: $('f-webconf').value.trim(),
-        locationDetails: $('f-location').value.trim(),
+        venue: $('f-venue').value.trim(),
+        streetAddress: $('f-street').value.trim(),
+        city: $('f-city').value.trim(),
+        region: $('f-region').value.trim(),
+        postalCode: $('f-postal').value.trim(),
+        country: $('f-country').value,
         organizerEmails: $('f-organizers').value.trim()
       };
       if (!fields.title) return showAlert('error', 'Please enter a title.');
@@ -321,6 +350,9 @@
       }
       if (toMinutes(fields.endTimeStr) <= toMinutes(fields.startTimeStr)) {
         return showAlert('error', 'End time must be after start time.');
+      }
+      if ((fields.format === 'In-Person' || fields.format === 'Hybrid') && (!fields.streetAddress || !fields.city)) {
+        return showAlert('error', 'Please enter the street address and city.');
       }
       if (!fields.organizerEmails) return showAlert('error', 'Please enter at least one organizer email.');
 

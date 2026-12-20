@@ -106,6 +106,11 @@
       font-family: inherit;
     }
     textarea { min-height: 96px; resize: vertical; }
+    /* iOS Safari date/time inputs overflow their card without this. */
+    input[type="date"], input[type="time"] {
+      -webkit-appearance: none; appearance: none;
+      max-width: 100%; min-width: 0;
+    }
     input:disabled, textarea:disabled, select:disabled {
       opacity: 0.75;
       cursor: not-allowed;
@@ -250,9 +255,19 @@
         </div>
 
         <div id="location-row">
-          <label class="field-label" for="f-location">Location Details</label>
-          <textarea id="f-location" disabled></textarea>
-          <p class="field-help">Only the city is shown publicly (include it as "City, ST", e.g. Fremont, CA); the full address is emailed after registering.</p>
+          <label class="field-label" for="f-venue">Venue Name <span style="font-weight:normal">(optional)</span></label>
+          <input type="text" id="f-venue" placeholder="e.g. Us Together Center" disabled>
+          <label class="field-label" for="f-street">Street Address</label>
+          <input type="text" id="f-street" placeholder="e.g. 3755 Washington Blvd" disabled>
+          <label class="field-label" for="f-city">City</label>
+          <input type="text" id="f-city" placeholder="e.g. Fremont" disabled>
+          <p class="field-help">Only the city is shown publicly; the venue and street address are emailed after registering.</p>
+          <label class="field-label" for="f-region">State / Province / Region <span style="font-weight:normal">(optional)</span></label>
+          <input type="text" id="f-region" placeholder="e.g. CA" disabled>
+          <label class="field-label" for="f-postal">Postal Code <span style="font-weight:normal">(optional)</span></label>
+          <input type="text" id="f-postal" disabled>
+          <label class="field-label" for="f-country">Country</label>
+          <select id="f-country" disabled></select>
         </div>
 
         <label class="field-label" for="f-organizers">Email(s) of Organizers</label>
@@ -279,6 +294,15 @@
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbxiVWpvAKU0YfO9w_xU2h-A05HxW1IOcMHXV0GdP8OxA5uoh9vwJ4PiIEgQ7OMfN2dO0g/exec';
     const MAX_PHOTO_BYTES = 7 * 1024 * 1024;
+
+    (function fillCountries() {
+      const sel = document.getElementById('f-country');
+      const names = new Intl.DisplayNames(['en'], { type: 'region' });
+      const codes = 'US CA MX GT BZ HN SV NI CR PA CU DO HT JM BS TT BB LC GD VC AG DM KN AR BO BR CL CO EC GY PY PE SR UY VE GB IE FR DE ES PT IT NL BE CH AT PL CZ SK HU RO BG HR RS BA ME MK AL GR SE NO DK FI IS EE LV LT MT CY LU MC AD LI SM VA UA BY MD RU TR IL AE SA QA KW OM BH JO LB EG MA TN DZ NG GH KE ZA ET TZ UG ZM ZW BW NA MZ AO SN CI CM IN PK BD LK NP BT MV AF CN JP KR TW HK SG MY TH VN PH ID MM KH LA BN AU NZ PG FJ SB VU WS TO KI'.split(' ');
+      const opts = codes.map(c => [names.of(c), c]).sort((a, b) => a[0].localeCompare(b[0]));
+      sel.innerHTML = opts.map(([n]) => '<option' + (n === 'United States' ? ' selected' : '') + '>' + n + '</option>').join('');
+    })();
+
     const token = new URLSearchParams(window.location.search).get('token') || '';
 
     const alertBox = document.getElementById('alert');
@@ -297,7 +321,12 @@
       infoUrl: document.getElementById('f-info-url'),
       format: document.getElementById('f-format'),
       webConfUrl: document.getElementById('f-webconf'),
-      locationDetails: document.getElementById('f-location'),
+      venue: document.getElementById('f-venue'),
+      streetAddress: document.getElementById('f-street'),
+      city: document.getElementById('f-city'),
+      region: document.getElementById('f-region'),
+      postalCode: document.getElementById('f-postal'),
+      country: document.getElementById('f-country'),
       organizerEmails: document.getElementById('f-organizers')
     };
 
@@ -406,7 +435,12 @@
       fields.infoUrl.value = event.infoUrl || '';
       fields.format.value = event.format || 'Web Conference';
       fields.webConfUrl.value = event.webConfUrl || '';
-      fields.locationDetails.value = event.locationDetails || '';
+      fields.venue.value = event.venue || (event.cityName ? '' : (event.locationDetails || ''));
+      fields.streetAddress.value = event.streetAddress || '';
+      fields.city.value = event.cityName || '';
+      fields.region.value = event.region || '';
+      fields.postalCode.value = event.postalCode || '';
+      if (event.country) fields.country.value = event.country;
       fields.organizerEmails.value = event.organizerEmails || '';
       updateFormatRows();
     }
@@ -485,7 +519,12 @@
             infoUrl: fields.infoUrl.value,
             format: fields.format.value,
             webConfUrl: fields.webConfUrl.value,
-            locationDetails: fields.locationDetails.value,
+            venue: fields.venue.value,
+            streetAddress: fields.streetAddress.value,
+            city: fields.city.value,
+            region: fields.region.value,
+            postalCode: fields.postalCode.value,
+            country: fields.country.value,
             organizerEmails: fields.organizerEmails.value
           }
         });
