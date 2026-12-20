@@ -1,10 +1,10 @@
-# Toasty Events
+# ToastyEvents
 
 **Upcoming Toastmasters events, with one-click registration and reminders.**
 
 👉 **Browse events:** https://dho-tm.github.io/toasty-events/
 
-Toasty Events is a simple way for Toastmasters clubs and districts to
+ToastyEvents is a simple way for Toastmasters clubs and districts to
 share events — contests, open houses, training sessions, special
 meetings — and for people to sign up and actually show up.
 
@@ -37,7 +37,7 @@ meetings — and for people to sign up and actually show up.
    a calendar (.ics) attachment.
 4. You'll get one reminder shortly before the event starts.
 5. Changed your mind? Use the **Manage subscriptions / unsubscribe**
-   link in any email from ToastEvents.
+   link in any email from ToastyEvents.
 
 Questions about an event? Use **Contact Organizer** on the event card
 — your message goes straight to the organizer, and they can reply to
