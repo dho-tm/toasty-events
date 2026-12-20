@@ -187,6 +187,14 @@
         </div>
       </div>
 
+      <div class="card" id="registrants">
+        <h2>Registrants <span id="registrant-count" style="color:var(--text-muted);font-size:1rem;"></span></h2>
+        <div id="registrant-list"><p class="hint">Loading…</p></div>
+        <div class="btn-row">
+          <button id="download-csv-btn" class="btn secondary" style="display:none;">Download CSV</button>
+        </div>
+      </div>
+
       <div class="card">
         <h2>Event Details</h2>
         <p class="hint" id="details-hint">These are your current event details. Press Edit to make changes.</p>
@@ -351,6 +359,43 @@
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOverlay(); });
 
+
+    let currentRegistrants = [];
+    function renderRegistrants(registrants) {
+      currentRegistrants = registrants;
+      const list = document.getElementById('registrant-list');
+      document.getElementById('registrant-count').textContent =
+        '(' + registrants.length + ')';
+      document.getElementById('download-csv-btn').style.display =
+        registrants.length ? 'inline-block' : 'none';
+      if (!registrants.length) {
+        list.innerHTML = '<p class="hint">No one has registered yet. Share your registration link to invite people.</p>';
+        return;
+      }
+      list.innerHTML = registrants.map(r => {
+        const when = r.subscribedAt
+          ? new Date(r.subscribedAt).toLocaleString(undefined,
+              { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+          : '';
+        return '<div style="display:flex;justify-content:space-between;gap:1rem;padding:0.6rem 0;border-bottom:1px solid var(--card-border);">' +
+          '<span><strong>' + escapeHtml(r.name || '(no name)') + '</strong><br>' +
+          '<a href="mailto:' + escapeHtml(r.email) + '" style="color:var(--primary);">' +
+          escapeHtml(r.email) + '</a></span>' +
+          '<span style="color:var(--text-muted);white-space:nowrap;">' + escapeHtml(when) + '</span></div>';
+      }).join('');
+    }
+    document.getElementById('download-csv-btn').addEventListener('click', () => {
+      const esc = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const csv = ['Name,Email,Registered At']
+        .concat(currentRegistrants.map(r => [esc(r.name), esc(r.email), esc(r.subscribedAt)].join(',')))
+        .join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = 'registrants.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
     function fillFields(event) {
       fields.title.value = event.title || '';
       fields.description.value = event.description || '';
@@ -403,7 +448,11 @@
         document.getElementById('subtitle').textContent = 'Editing: ' + (currentEvent.title || 'your event');
         fillFields(currentEvent);
         renderPhoto();
+        renderRegistrants(res.registrants || []);
         editSection.style.display = 'block';
+        if (location.hash === '#registrants') {
+          document.getElementById('registrants').scrollIntoView();
+        }
       } catch (err) {
         loaderCard.style.display = 'none';
         showAlert('Could not load your event. Please try again.', 'error');
