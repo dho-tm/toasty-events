@@ -146,9 +146,9 @@
         return;
       }
       try {
-        const res = await fetch(API_URL + '?action=events');
+        const res = await fetch(API_URL + '?action=event&id=' + encodeURIComponent(eventId));
         const data = await res.json();
-        const ev = (data.events || []).find(e => e.eventId === eventId);
+        const ev = data.success ? data.event : null;
         if (!ev) {
           loader.innerHTML = '<p>This event could not be found. It may have ended or been removed. <a href="./" style="color:var(--primary)">Browse upcoming events</a>.</p>';
           return;

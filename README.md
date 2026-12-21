@@ -49,7 +49,9 @@ you directly.
    [events page](https://dho-tm.github.io/toasty-events/). First
    confirm your organizer email with the code we send you, then fill in
    the title, description, date, time, timezone, and format
-   (in-person, web conference, or hybrid).
+   (in-person, web conference, or hybrid). Choose **Public** to list
+   it on the events page, or **Invite-only** to keep it hidden and
+   share the registration link yourself.
 2. You'll receive an email with your event's personal registration
    link to share, an **Edit Event** button to change details,
    plus a delete link if you need to cancel (you'll be

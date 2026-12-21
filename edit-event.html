@@ -270,6 +270,11 @@
           <select id="f-country" disabled></select>
         </div>
 
+        <label class="field-label" for="f-visibility">Visibility</label>
+        <select id="f-visibility" disabled>
+          <option value="public">Public — listed on the events page</option>
+          <option value="invite-only">Invite-only — hidden; share the registration link yourself</option>
+        </select>
         <label class="field-label">Organizers</label>
         <div id="organizer-list"></div>
         <label class="field-label" for="f-coorganizer">Add Co-organizer</label>
@@ -332,6 +337,7 @@
       region: document.getElementById('f-region'),
       postalCode: document.getElementById('f-postal'),
       country: document.getElementById('f-country'),
+      visibility: document.getElementById('f-visibility'),
     };
 
     function showAlert(message, type) {
@@ -436,6 +442,7 @@
       fields.startTimeStr.value = padTime(event.startTimeStr);
       fields.endTimeStr.value = padTime(event.endTimeStr);
       fields.timezone.value = event.timezone || 'America/Los_Angeles';
+      fields.visibility.value = event.visibility === 'invite-only' ? 'invite-only' : 'public';
       fields.infoUrl.value = event.infoUrl || '';
       fields.format.value = event.format || 'Web Conference';
       fields.webConfUrl.value = event.webConfUrl || '';
@@ -552,6 +559,7 @@
             timezone: fields.timezone.value,
             infoUrl: fields.infoUrl.value,
             format: fields.format.value,
+        visibility: fields.visibility.value,
             webConfUrl: fields.webConfUrl.value,
             venue: fields.venue.value,
             streetAddress: fields.streetAddress.value,

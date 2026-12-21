@@ -215,6 +215,11 @@
           <select id="f-country"></select>
         </div>
 
+        <label class="field-label" for="f-visibility">Visibility</label>
+        <select id="f-visibility">
+          <option value="public" selected>Public — listed on the events page</option>
+          <option value="invite-only">Invite-only — hidden; share the registration link yourself</option>
+        </select>
         <p class="field-help" id="verified-note"></p>
 
         <div class="hp" aria-hidden="true"><label>Website<input type="text" id="f-website" tabindex="-1" autocomplete="off"></label></div>
@@ -409,7 +414,8 @@
         region: $('f-region').value.trim(),
         postalCode: $('f-postal').value.trim(),
         country: $('f-country').value,
-        organizerEmails: verifiedEmail
+        organizerEmails: verifiedEmail,
+        visibility: $('f-visibility').value
       };
       if (!fields.title) return showAlert('error', 'Please enter a title.');
       if (!fields.dateStr || !fields.startTimeStr || !fields.endTimeStr) {
