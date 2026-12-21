@@ -201,6 +201,10 @@
           document.getElementById('content').innerHTML =
             '<div class="event-title">You\'re registered 🎉</div>' +
             '<p class="hint">' + esc(data.message || 'A confirmation email is on its way.') + '</p>' +
+            (data.details && data.details.locationDetails
+              ? '<p class="hint"><strong>Location:</strong> ' + esc(data.details.locationDetails) + '</p>' : '') +
+            (data.details && data.details.webConfUrl
+              ? '<p class="hint"><strong>Web conference:</strong> ' + esc(data.details.webConfUrl) + '</p>' : '') +
             '<a class="btn" href="./">See all upcoming events</a>';
         } else {
           showAlert('error', data.error || 'Registration failed. Please try again.');
