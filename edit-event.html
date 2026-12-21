@@ -270,9 +270,14 @@
           <select id="f-country" disabled></select>
         </div>
 
-        <label class="field-label" for="f-organizers">Email(s) of Organizers</label>
-        <input type="text" id="f-organizers" disabled>
-        <p class="field-help">Separate multiple emails with commas.</p>
+        <label class="field-label">Organizers</label>
+        <div id="organizer-list"></div>
+        <label class="field-label" for="f-coorganizer">Add Co-organizer</label>
+        <input type="email" id="f-coorganizer" placeholder="Their email">
+        <p class="field-help">They will be emailed an invitation and become a co-organizer once they accept (within 48 hours). Maximum 3 organizers.</p>
+        <div class="btn-row">
+          <button id="add-coorganizer-btn" class="btn secondary" type="button">Invite Co-organizer</button>
+        </div>
 
         <div class="btn-row">
           <button id="edit-btn" class="btn">Edit</button>
@@ -327,7 +332,6 @@
       region: document.getElementById('f-region'),
       postalCode: document.getElementById('f-postal'),
       country: document.getElementById('f-country'),
-      organizerEmails: document.getElementById('f-organizers')
     };
 
     function showAlert(message, type) {
@@ -443,6 +447,14 @@
       if (event.country) fields.country.value = event.country;
       fields.organizerEmails.value = event.organizerEmails || '';
       updateFormatRows();
+      renderOrganizers(event);
+    }
+    function renderOrganizers(event) {
+      const confirmed = String(event.organizerEmails || '').split(',').map(s => s.trim()).filter(Boolean);
+      const pending = (event.pendingOrganizers || []).filter(po => po.expires > Date.now());
+      document.getElementById('organizer-list').innerHTML =
+        confirmed.map(em => '<p class="hint">' + escapeHtml(em) + '</p>').join('') +
+        pending.map(po => '<p class="hint">' + escapeHtml(po.email) + ' (invitation pending)</p>').join('');
     }
 
     function updateFormatRows() {
@@ -500,6 +512,28 @@
       setEditing(false);
     });
 
+
+    document.getElementById('add-coorganizer-btn').addEventListener('click', async () => {
+      const email = document.getElementById('f-coorganizer').value.trim();
+      if (!email) return showAlert('Please enter the co-organizer email.', 'error');
+      const btn = document.getElementById('add-coorganizer-btn');
+      btn.disabled = true; btn.textContent = 'Inviting…';
+      try {
+        const res = await apiPost({ action: 'addCoOrganizer', token, email });
+        if (res.success) {
+          showAlert(res.message, 'success');
+          document.getElementById('f-coorganizer').value = '';
+          const list = document.getElementById('organizer-list');
+          list.innerHTML += '<p class="hint">' + escapeHtml(email) + ' (invitation pending)</p>';
+        } else {
+          showAlert(res.error || 'Could not invite.', 'error');
+        }
+      } catch (err) {
+        showAlert('Could not invite. Please try again.', 'error');
+      }
+      btn.disabled = false; btn.textContent = 'Invite Co-organizer';
+    });
+
     document.getElementById('save-btn').addEventListener('click', async () => {
       const btn = document.getElementById('save-btn');
       btn.disabled = true;
@@ -525,7 +559,6 @@
             region: fields.region.value,
             postalCode: fields.postalCode.value,
             country: fields.country.value,
-            organizerEmails: fields.organizerEmails.value
           }
         });
         if (!res.success) {

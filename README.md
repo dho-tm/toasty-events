@@ -46,9 +46,10 @@ you directly.
 ### Organizing an event
 
 1. Click **Create Event** on the
-   [events page](https://dho-tm.github.io/toasty-events/) and fill in
-   the title, description, date, time, timezone, format
-   (in-person, web conference, or hybrid), and organizer email(s).
+   [events page](https://dho-tm.github.io/toasty-events/). First
+   confirm your organizer email with the code we send you, then fill in
+   the title, description, date, time, timezone, and format
+   (in-person, web conference, or hybrid).
 2. You'll receive an email with your event's personal registration
    link to share, an **Edit Event** button to change details,
    plus a delete link if you need to cancel (you'll be
@@ -58,3 +59,5 @@ you directly.
    until someone registers.
 4. Shortly before the event, you and your subscribers get a
    reminder; yours includes the attendee list as a CSV attachment.
+5. Need help running it? From the edit page, invite co-organizers by
+   email — they join once they accept the invitation.

@@ -126,7 +126,18 @@
     </header>
     <div class="card">
       <div id="alert" class="alert" role="alert"></div>
-      <div id="form-wrap">
+      <div id="verify-wrap">
+        <label class="field-label" for="f-organizer-email">Organizer Email</label>
+        <input type="email" id="f-organizer-email" autocomplete="email">
+        <p class="field-help">First, confirm this inbox is yours — your edit and registration links will be emailed here. Co-organizers can be added later from the edit page.</p>
+        <button class="btn" id="send-code-btn" type="button">Send Verification Code</button>
+        <div id="code-row" style="display:none; margin-top:1rem;">
+          <label class="field-label" for="f-code">Verification Code</label>
+          <input type="text" id="f-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+          <button class="btn" id="verify-code-btn" type="button">Verify Email</button>
+        </div>
+      </div>
+      <div id="form-wrap" style="display:none;">
         <label class="field-label" for="f-title">Title of Event</label>
         <input type="text" id="f-title" required>
 
@@ -204,9 +215,7 @@
           <select id="f-country"></select>
         </div>
 
-        <label class="field-label" for="f-organizers">Email(s) of Organizers</label>
-        <input type="text" id="f-organizers" autocomplete="email">
-        <p class="field-help">Separate multiple emails with commas. Your edit and registration links are emailed here.</p>
+        <p class="field-help" id="verified-note"></p>
 
         <div class="hp" aria-hidden="true"><label>Website<input type="text" id="f-website" tabindex="-1" autocomplete="off"></label></div>
 
@@ -324,6 +333,64 @@
     ['f-date', 'f-timezone'].forEach(id => $(id).addEventListener('change', updateSummary));
     $('f-format').addEventListener('change', syncFormatRows);
 
+
+    let verifiedEmail = '';
+    let verificationToken = '';
+    async function apiPost(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+    $('send-code-btn').addEventListener('click', async () => {
+      $('alert').style.display = 'none';
+      const email = $('f-organizer-email').value.trim();
+      if (!email) return showAlert('error', 'Please enter your organizer email.');
+      const btn = $('send-code-btn');
+      btn.disabled = true; btn.textContent = 'Sending…';
+      try {
+        const data = await apiPost({ action: 'requestOrganizerCode', email, website: $('f-website').value });
+        if (data.success) {
+          $('code-row').style.display = 'block';
+          showAlert('success', 'Code sent to ' + email + '. It expires in 15 minutes.');
+          btn.textContent = 'Resend Code';
+        } else {
+          showAlert('error', data.error || 'Could not send the code.');
+          btn.textContent = 'Send Verification Code';
+        }
+      } catch (err) {
+        showAlert('error', 'Could not send the code. Please try again.');
+        btn.textContent = 'Send Verification Code';
+      }
+      btn.disabled = false;
+    });
+    $('verify-code-btn').addEventListener('click', async () => {
+      $('alert').style.display = 'none';
+      const email = $('f-organizer-email').value.trim();
+      const code = $('f-code').value.trim();
+      if (!code) return showAlert('error', 'Please enter the code from your email.');
+      const btn = $('verify-code-btn');
+      btn.disabled = true; btn.textContent = 'Verifying…';
+      try {
+        const data = await apiPost({ action: 'verifyOrganizerCode', email, code });
+        if (data.success) {
+          verifiedEmail = email;
+          verificationToken = data.verificationToken;
+          $('verify-wrap').style.display = 'none';
+          $('form-wrap').style.display = 'block';
+          $('verified-note').textContent = 'Organizer: ' + verifiedEmail + ' (verified). Your edit and registration links will be emailed here.';
+          showAlert('success', 'Email verified. Now tell us about your event.');
+        } else {
+          showAlert('error', data.error || 'Verification failed.');
+        }
+      } catch (err) {
+        showAlert('error', 'Verification failed. Please try again.');
+      }
+      btn.disabled = false; btn.textContent = 'Verify Email';
+    });
+
     $('create-btn').addEventListener('click', async () => {
       $('alert').style.display = 'none';
       const fields = {
@@ -342,7 +409,7 @@
         region: $('f-region').value.trim(),
         postalCode: $('f-postal').value.trim(),
         country: $('f-country').value,
-        organizerEmails: $('f-organizers').value.trim()
+        organizerEmails: verifiedEmail
       };
       if (!fields.title) return showAlert('error', 'Please enter a title.');
       if (!fields.dateStr || !fields.startTimeStr || !fields.endTimeStr) {
@@ -354,7 +421,7 @@
       if ((fields.format === 'In-Person' || fields.format === 'Hybrid') && (!fields.streetAddress || !fields.city)) {
         return showAlert('error', 'Please enter the street address and city.');
       }
-      if (!fields.organizerEmails) return showAlert('error', 'Please enter at least one organizer email.');
+      if (!verifiedEmail || !verificationToken) return showAlert('error', 'Please verify your organizer email first.');
 
       const btn = $('create-btn');
       btn.disabled = true;
@@ -363,7 +430,7 @@
         const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'createEvent', fields, website: $('f-website').value })
+          body: JSON.stringify({ action: 'createEvent', fields, verificationToken, website: $('f-website').value })
         });
         const data = await res.json();
         if (data.success) {
