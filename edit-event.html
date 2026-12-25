@@ -275,6 +275,8 @@
           <option value="public">Public — listed on the events page</option>
           <option value="invite-only">Invite-only — hidden; share the registration link yourself</option>
         </select>
+        <label class="field-label" for="f-capacity">Capacity <span style="font-weight:normal">(optional)</span></label>
+        <input type="number" id="f-capacity" min="1" max="10000" placeholder="No limit" disabled>
         <label class="field-label">Organizers</label>
         <div id="organizer-list"></div>
         <label class="field-label" for="f-coorganizer">Add Co-organizer</label>
@@ -299,6 +301,7 @@
   <div id="photo-overlay" class="overlay" role="dialog" aria-label="Event photo">
     <button id="overlay-close" class="overlay-close" aria-label="Close">✕</button>
     <img id="overlay-img" alt="Event photo">
+  <p style="text-align:center; margin-top:1rem;"><a href="https://github.com/dho-tm/toasty-events/issues" target="_blank" rel="noopener">Report a problem or ask for help</a></p>
   </div>
 
   <script>
@@ -338,6 +341,7 @@
       postalCode: document.getElementById('f-postal'),
       country: document.getElementById('f-country'),
       visibility: document.getElementById('f-visibility'),
+      capacity: document.getElementById('f-capacity'),
     };
 
     function showAlert(message, type) {
@@ -443,6 +447,7 @@
       fields.endTimeStr.value = padTime(event.endTimeStr);
       fields.timezone.value = event.timezone || 'America/Los_Angeles';
       fields.visibility.value = event.visibility === 'invite-only' ? 'invite-only' : 'public';
+      fields.capacity.value = event.capacity || '';
       fields.infoUrl.value = event.infoUrl || '';
       fields.format.value = event.format || 'Web Conference';
       fields.webConfUrl.value = event.webConfUrl || '';
@@ -460,8 +465,21 @@
       const confirmed = String(event.organizerEmails || '').split(',').map(s => s.trim()).filter(Boolean);
       const pending = (event.pendingOrganizers || []).filter(po => po.expires > Date.now());
       document.getElementById('organizer-list').innerHTML =
-        confirmed.map(em => '<p class="hint">' + escapeHtml(em) + '</p>').join('') +
-        pending.map(po => '<p class="hint">' + escapeHtml(po.email) + ' (invitation pending)</p>').join('');
+        confirmed.map(em => '<p class="hint">' + escapeHtml(em) +
+          ' <button type="button" class="remove-org" data-email="' + escapeHtml(em) + '">Remove</button></p>').join('') +
+        pending.map(po => '<p class="hint">' + escapeHtml(po.email) + ' (invitation pending)' +
+          ' <button type="button" class="remove-org" data-email="' + escapeHtml(po.email) + '">Cancel invite</button></p>').join('');
+      document.querySelectorAll('.remove-org').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('Remove ' + btn.dataset.email + ' as an organizer?')) return;
+          btn.disabled = true;
+          try {
+            const res = await apiPost({ action: 'removeCoOrganizer', token, email: btn.dataset.email });
+            if (res.success) { showAlert(res.message, 'success'); btn.closest('p').remove(); }
+            else { showAlert(res.error || 'Could not remove.', 'error'); btn.disabled = false; }
+          } catch (err) { showAlert('Could not remove. Please try again.', 'error'); btn.disabled = false; }
+        });
+      });
     }
 
     function updateFormatRows() {
@@ -560,6 +578,7 @@
             infoUrl: fields.infoUrl.value,
             format: fields.format.value,
         visibility: fields.visibility.value,
+        capacity: fields.capacity.value,
             webConfUrl: fields.webConfUrl.value,
             venue: fields.venue.value,
             streetAddress: fields.streetAddress.value,

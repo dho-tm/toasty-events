@@ -63,3 +63,8 @@ you directly.
    reminder; yours includes the attendee list as a CSV attachment.
 5. Need help running it? From the edit page, invite co-organizers by
    email — they join once they accept the invitation.
+6. Set a capacity if the room is limited; registration closes when
+   it's full. If you cancel or change the time or place, registrants
+   are emailed automatically.
+
+Problems or questions? [Report an issue](https://github.com/dho-tm/toasty-events/issues).

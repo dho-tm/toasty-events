@@ -220,6 +220,9 @@
           <option value="public" selected>Public — listed on the events page</option>
           <option value="invite-only">Invite-only — hidden; share the registration link yourself</option>
         </select>
+        <label class="field-label" for="f-capacity">Capacity <span style="font-weight:normal">(optional)</span></label>
+        <input type="number" id="f-capacity" min="1" max="10000" placeholder="No limit">
+        <p class="field-help">Registration closes when this many people have signed up. Leave blank for no limit.</p>
         <p class="field-help" id="verified-note"></p>
 
         <div class="hp" aria-hidden="true"><label>Website<input type="text" id="f-website" tabindex="-1" autocomplete="off"></label></div>
@@ -229,6 +232,7 @@
       <div id="done" style="display:none"></div>
     </div>
     <footer><a href="./">← All upcoming events</a></footer>
+  <p style="text-align:center; margin-top:1rem;"><a href="https://github.com/dho-tm/toasty-events/issues" target="_blank" rel="noopener">Report a problem or ask for help</a></p>
   </div>
 
   <script>
@@ -415,7 +419,8 @@
         postalCode: $('f-postal').value.trim(),
         country: $('f-country').value,
         organizerEmails: verifiedEmail,
-        visibility: $('f-visibility').value
+        visibility: $('f-visibility').value,
+        capacity: $('f-capacity').value
       };
       if (!fields.title) return showAlert('error', 'Please enter a title.');
       if (!fields.dateStr || !fields.startTimeStr || !fields.endTimeStr) {
