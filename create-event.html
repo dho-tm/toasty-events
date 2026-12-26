@@ -129,7 +129,7 @@
       <div id="verify-wrap">
         <label class="field-label" for="f-organizer-email">Organizer Email</label>
         <input type="email" id="f-organizer-email" autocomplete="email">
-        <p class="field-help">First, confirm this inbox is yours — your edit and registration links will be emailed here. Co-organizers can be added later from the edit page.</p>
+        <p class="field-help">First, confirm this inbox is yours — your manage link will be emailed here. Co-organizers can be added later from the edit page.</p>
         <button class="btn" id="send-code-btn" type="button">Send Verification Code</button>
         <div id="code-row" style="display:none; margin-top:1rem;">
           <label class="field-label" for="f-code">Verification Code</label>
@@ -196,7 +196,7 @@
         <div id="webconf-row">
           <label class="field-label" for="f-webconf">Web Conference URL</label>
           <input type="url" id="f-webconf" placeholder="https://...">
-          <p class="field-help">Only emailed to people after they register — never shown publicly.</p>
+          <p class="field-help">Only shown to people after they register — never public.</p>
         </div>
 
         <div id="location-row">
@@ -206,7 +206,7 @@
           <input type="text" id="f-street">
           <label class="field-label" for="f-city">City</label>
           <input type="text" id="f-city">
-          <p class="field-help">Only the city is shown publicly; the venue and street address are emailed after registering.</p>
+          <p class="field-help">Only the city is shown publicly; the venue and street address are shown after registering.</p>
           <label class="field-label" for="f-region">State / Province / Region <span style="font-weight:normal">(optional)</span></label>
           <input type="text" id="f-region">
           <label class="field-label" for="f-postal">Postal Code <span style="font-weight:normal">(optional)</span></label>
@@ -389,7 +389,7 @@
           verificationToken = data.verificationToken;
           $('verify-wrap').style.display = 'none';
           $('form-wrap').style.display = 'block';
-          $('verified-note').textContent = 'Organizer: ' + verifiedEmail + ' (verified). Your edit and registration links will be emailed here.';
+          $('verified-note').textContent = 'Organizer: ' + verifiedEmail + ' (verified). Your manage link will be emailed here.';
           showAlert('success', 'Email verified. Now tell us about your event.');
         } else {
           showAlert('error', data.error || 'Verification failed.');

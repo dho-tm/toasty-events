@@ -10,20 +10,19 @@ meetings — and for people to sign up and actually show up.
 
 ## Why people care
 
-- **For attendees:** see what's coming up, register in seconds with
-  just your name and email (no account needed), and get a confirmation
-  email with the full details, a calendar invite, and a reminder
-  before the event starts.
+- **For attendees:** see what's coming up and register in seconds with
+  just your name and email (no account needed). The full details show
+  right away, and one reminder arrives before the event starts.
 - **For organizers:** publish an event with a short form and get a
   shareable registration link, a subscriber list (CSV) with your
   reminder, and messages from interested people — without exposing
   your email address on the public page.
 - **Privacy by design:** the public page and registration page show
   only the city, never the street address or web conference link.
-  Full details are emailed after you register.
-- **Easy to leave:** every confirmation and reminder email has a
-  personal manage-subscriptions link where you can unsubscribe from
-  any event with a checkbox — no account, no password.
+  Full details appear only after you register.
+- **Easy to leave:** every reminder email has a personal
+  manage-subscriptions link where you can unsubscribe from any event
+  with a checkbox — no account, no password.
 
 ## How to use it
 
@@ -31,11 +30,13 @@ meetings — and for people to sign up and actually show up.
 
 1. Open the [events page](https://dho-tm.github.io/toasty-events/).
 2. Click **Subscribe / Register** on an event and enter your email
-   and name.
-3. Check your inbox for the confirmation with the full location or
-   web conference link, plus an "Add to Google Calendar" button and
-   a calendar (.ics) attachment.
-4. You'll get one reminder shortly before the event starts.
+   and name. First time? We'll email a short code to confirm your
+   address (check your junk folder if you don't see it) — after that,
+   registering is instant.
+3. The full location or web conference link appears on screen, with
+   calendar options. There's no confirmation email to dig for.
+4. You'll get one reminder shortly before the event starts, with a
+   fresh link to your details.
 5. Changed your mind? Use the **Manage subscriptions / unsubscribe**
    link in any email from ToastyEvents.
 
@@ -52,10 +53,9 @@ you directly.
    (in-person, web conference, or hybrid). Choose **Public** to list
    it on the events page, or **Invite-only** to keep it hidden and
    share the registration link yourself.
-2. You'll receive an email with your event's personal registration
-   link to share, an **Edit Event** button to change details,
-   plus a delete link if you need to cancel (you'll be
-   asked to confirm before anything is removed).
+2. You'll receive one email with a manage link. That page holds your
+   shareable registration link, the registrant list, co-organizer
+   invites, editing, and cancelling.
 3. Your event appears on the public page right away, with a live
    subscriber count. Exact addresses and meeting links stay private
    until someone registers.

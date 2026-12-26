@@ -251,7 +251,7 @@
         <div id="webconf-row">
           <label class="field-label" for="f-webconf">Web Conference URL</label>
           <input type="url" id="f-webconf" disabled placeholder="https://...">
-          <p class="field-help">Only emailed to people after they register — never shown publicly.</p>
+          <p class="field-help">Only shown to people after they register — never public.</p>
         </div>
 
         <div id="location-row">
@@ -261,7 +261,7 @@
           <input type="text" id="f-street" disabled>
           <label class="field-label" for="f-city">City</label>
           <input type="text" id="f-city" disabled>
-          <p class="field-help">Only the city is shown publicly; the venue and street address are emailed after registering.</p>
+          <p class="field-help">Only the city is shown publicly; the venue and street address are shown after registering.</p>
           <label class="field-label" for="f-region">State / Province / Region <span style="font-weight:normal">(optional)</span></label>
           <input type="text" id="f-region" disabled>
           <label class="field-label" for="f-postal">Postal Code <span style="font-weight:normal">(optional)</span></label>
@@ -290,6 +290,24 @@
           <button id="edit-btn" class="btn">Edit</button>
           <button id="save-btn" class="btn" style="display:none;">Save Changes</button>
           <button id="cancel-btn" class="btn secondary" style="display:none;">Cancel</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Share this event</h2>
+        <p class="hint">Send people this registration link. Anyone with it can register; the full location / joining details stay hidden until they do.</p>
+        <label class="field-label" for="register-link">Registration link</label>
+        <input type="text" id="register-link" readonly>
+        <div class="btn-row">
+          <button id="copy-register-link-btn" class="btn secondary" type="button">Copy link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Cancel this event</h2>
+        <p class="hint">Deleting removes the event and its registrant list, and emails everyone who registered to let them know it was cancelled. This cannot be undone.</p>
+        <div class="btn-row">
+          <button id="delete-event-btn" class="btn danger" type="button">Delete event</button>
         </div>
       </div>
     </div>
@@ -457,6 +475,9 @@
       fields.region.value = event.region || '';
       fields.postalCode.value = event.postalCode || '';
       if (event.country) fields.country.value = event.country;
+      document.getElementById('register-link').value =
+        location.origin + location.pathname.replace(/[^/]*$/, '') +
+        'register.html?event=' + encodeURIComponent(event.eventId || '');
       updateFormatRows();
       renderOrganizers(event);
     }
@@ -668,6 +689,41 @@
         showAlert('Could not remove the photo. Please try again.', 'error');
       }
       btn.disabled = false;
+    });
+
+    document.getElementById('copy-register-link-btn').addEventListener('click', async () => {
+      const input = document.getElementById('register-link');
+      try {
+        await navigator.clipboard.writeText(input.value);
+        showAlert('Registration link copied.', 'success');
+      } catch (err) {
+        input.select();
+        showAlert('Copy the selected link.', 'success');
+      }
+    });
+
+    document.getElementById('delete-event-btn').addEventListener('click', async () => {
+      const title = currentEvent ? currentEvent.title : 'this event';
+      if (!confirm('Delete "' + title + '"? Registrants will be emailed that it was cancelled. This cannot be undone.')) return;
+      const btn = document.getElementById('delete-event-btn');
+      btn.disabled = true;
+      btn.textContent = 'Deleting\u2026';
+      hideAlert();
+      try {
+        const res = await apiPost({ action: 'deleteEvent', token });
+        if (res.success) {
+          editSection.style.display = 'none';
+          showAlert(res.message || 'Event deleted.', 'success');
+        } else {
+          showAlert(res.error || 'Could not delete the event.', 'error');
+          btn.disabled = false;
+          btn.textContent = 'Delete event';
+        }
+      } catch (err) {
+        showAlert('Could not delete the event. Please try again.', 'error');
+        btn.disabled = false;
+        btn.textContent = 'Delete event';
+      }
     });
 
     loadEvent();

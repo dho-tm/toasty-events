@@ -79,6 +79,10 @@
       transition: all 0.2s ease;
     }
     .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn.secondary { background: transparent; border: 1px solid var(--card-border); color: var(--text-main); }
+    .btn-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem; }
+    .detail-row { margin-bottom: 0.6rem; }
+    .detail-row strong { color: var(--text-muted); font-weight: 600; }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .alert {
       display: none;
@@ -109,7 +113,7 @@
   <div class="container">
     <header>
       <h1>Register</h1>
-      <p>Sign up for event details and a reminder.</p>
+      <p>Sign up to see the full details and get a reminder.</p>
     </header>
     <div class="card">
       <div id="alert" class="alert" role="alert"></div>
@@ -142,6 +146,17 @@
       document.getElementById('alert').style.display = 'none';
     }
 
+    async function apiPost(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    let pendingEmail = '';
+
     async function load() {
       const loader = document.getElementById('loader');
       const content = document.getElementById('content');
@@ -158,25 +173,56 @@
           return;
         }
         document.title = 'Register: ' + ev.title;
-        const meta = [ev.formattedDateTime, ev.format, ev.city].filter(Boolean).join(' · ');
+        const meta = [ev.formattedDateTime, ev.format, ev.city].filter(Boolean).join(' \u00b7 ');
         content.innerHTML =
           (ev.imageUrl ? '<img class="event-photo" src="' + esc(ev.imageUrl) + '" alt="">' : '') +
           '<div class="event-title">' + esc(ev.title) + '</div>' +
           '<div class="event-meta">' + esc(meta) + '</div>' +
           (ev.description ? '<div class="event-desc">' + esc(ev.description) + '</div>' : '') +
-          '<p class="hint">Register with your name and email. The full location / joining details and a reminder will be emailed to you.</p>' +
+          '<p class="hint">Register with your name and email to see the full location / joining details. ' +
+          'First time registering? We will email you a short code to confirm your address - check your junk folder if it does not show up. ' +
+          'We will send one reminder about an hour before the event.</p>' +
           '<label class="field-label" for="reg-name">Your name</label>' +
           '<input type="text" id="reg-name" autocomplete="name" required>' +
           '<label class="field-label" for="reg-email">Your email</label>' +
           '<input type="email" id="reg-email" autocomplete="email" required>' +
           '<div class="hp" aria-hidden="true"><label>Website<input type="text" id="reg-website" tabindex="-1" autocomplete="off"></label></div>' +
-          '<button class="btn" id="reg-btn" type="button">Register</button>';
+          '<button class="btn" id="reg-btn" type="button">Register</button>' +
+          '<div id="code-step" style="display:none; margin-top:1.5rem;">' +
+          '<label class="field-label" for="reg-code">Verification code</label>' +
+          '<input type="text" id="reg-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">' +
+          '<div class="btn-row">' +
+          '<button class="btn" id="code-btn" type="button">Confirm code</button>' +
+          '<button class="btn secondary" id="resend-btn" type="button">Resend code</button>' +
+          '</div></div>';
         loader.style.display = 'none';
         content.style.display = 'block';
         document.getElementById('reg-btn').addEventListener('click', register);
+        document.getElementById('code-btn').addEventListener('click', confirmCode);
+        document.getElementById('resend-btn').addEventListener('click', register);
       } catch (err) {
         loader.innerHTML = '<p>Could not load this event. Please try again in a moment.</p>';
       }
+    }
+
+    function renderSuccess(data) {
+      const d = data.details || {};
+      document.getElementById('content').innerHTML =
+        '<div class="event-title">You\'re registered \u{1F389}</div>' +
+        '<p class="hint">' + esc(data.message || '') + '</p>' +
+        (d.title ? '<div class="event-title" style="font-size:1.25rem;">' + esc(d.title) + '</div>' : '') +
+        (d.formattedWhen ? '<p class="detail-row"><strong>When:</strong> ' + esc(d.formattedWhen) + '</p>' : '') +
+        (d.format ? '<p class="detail-row"><strong>Format:</strong> ' + esc(d.format) + '</p>' : '') +
+        (d.locationDetails ? '<p class="detail-row"><strong>Location:</strong> ' + esc(d.locationDetails) + '</p>' : '') +
+        (d.webConfUrl ? '<p class="detail-row"><strong>Join online:</strong> <a href="' + esc(d.webConfUrl) + '" style="color:var(--primary)">' + esc(d.webConfUrl) + '</a></p>' : '') +
+        (d.infoUrl ? '<p class="detail-row"><strong>More info:</strong> <a href="' + esc(d.infoUrl) + '" style="color:var(--primary)">' + esc(d.infoUrl) + '</a></p>' : '') +
+        '<p class="hint" style="margin-top:1rem;">Save these details - this view expires in 2 hours. ' +
+        'Your reminder email will carry a fresh link that works until the event ends.</p>' +
+        '<div class="btn-row">' +
+        (d.googleCalendarUrl ? '<a class="btn" href="' + esc(d.googleCalendarUrl) + '" target="_blank" rel="noopener">Add to Google Calendar</a>' : '') +
+        (data.myRegistrationUrl ? '<a class="btn secondary" href="' + esc(data.myRegistrationUrl) + '">My registration</a>' : '') +
+        '<a class="btn secondary" href="./">All upcoming events</a>' +
+        '</div>';
     }
 
     async function register() {
@@ -190,23 +236,35 @@
         return;
       }
       btn.disabled = true;
-      btn.textContent = 'Registering…';
+      btn.textContent = 'Registering\u2026';
       try {
-        const res = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'registerForEvent', eventId, name, email, website })
-        });
-        const data = await res.json();
-        if (data.success) {
+        const data = await apiPost({ action: 'registerForEvent', eventId, name, email, website });
+        if (data.success && data.needsCode) {
+          pendingEmail = email;
+          document.getElementById('code-step').style.display = 'block';
+          showAlert('success', data.message);
+          document.getElementById('reg-code').focus();
+          btn.disabled = false;
+          btn.textContent = 'Register';
+        } else if (data.success && data.details) {
+          renderSuccess(data);
+        } else if (data.success && data.alreadyRegistered) {
           document.getElementById('content').innerHTML =
-            '<div class="event-title">You\'re registered 🎉</div>' +
-            '<p class="hint">' + esc(data.message || 'A confirmation email is on its way.') + '</p>' +
-            (data.details && data.details.locationDetails
-              ? '<p class="hint"><strong>Location:</strong> ' + esc(data.details.locationDetails) + '</p>' : '') +
-            (data.details && data.details.webConfUrl
-              ? '<p class="hint"><strong>Web conference:</strong> ' + esc(data.details.webConfUrl) + '</p>' : '') +
-            '<a class="btn" href="./">See all upcoming events</a>';
+            '<div class="event-title">You\'re already registered</div>' +
+            '<p class="hint">' + esc(data.message || '') + '</p>' +
+            '<p class="hint">Need the details again? We can email a fresh link to ' + esc(email) + '.</p>' +
+            '<div class="btn-row">' +
+            '<button class="btn" id="fresh-link-btn" type="button">Email me a fresh link</button>' +
+            '<a class="btn secondary" href="./">All upcoming events</a></div>';
+          document.getElementById('fresh-link-btn').addEventListener('click', async (e) => {
+            e.target.disabled = true;
+            const r = await apiPost({ action: 'requestRegistrationLink', eventId, email });
+            showAlert('success', r.message || 'If that email is registered, a fresh link is on its way.');
+          });
+        } else if (data.success) {
+          showAlert('success', data.message || 'You are registered.');
+          btn.disabled = false;
+          btn.textContent = 'Register';
         } else {
           showAlert('error', data.error || 'Registration failed. Please try again.');
           btn.disabled = false;
@@ -216,6 +274,38 @@
         showAlert('error', 'Registration failed. Please try again.');
         btn.disabled = false;
         btn.textContent = 'Register';
+      }
+    }
+
+    async function confirmCode() {
+      hideAlert();
+      const btn = document.getElementById('code-btn');
+      const code = document.getElementById('reg-code').value.trim();
+      if (!/^\d{6}$/.test(code)) {
+        showAlert('error', 'Please enter the 6-digit code from your email.');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Confirming\u2026';
+      try {
+        const data = await apiPost({
+          action: 'confirmRegistration', eventId, email: pendingEmail, code
+        });
+        if (data.success && data.details) {
+          renderSuccess(data);
+        } else if (data.success) {
+          showAlert('success', data.message || 'You are registered.');
+          btn.disabled = false;
+          btn.textContent = 'Confirm code';
+        } else {
+          showAlert('error', data.error || 'That code did not work. Please try again.');
+          btn.disabled = false;
+          btn.textContent = 'Confirm code';
+        }
+      } catch (err) {
+        showAlert('error', 'Confirmation failed. Please try again.');
+        btn.disabled = false;
+        btn.textContent = 'Confirm code';
       }
     }
 
