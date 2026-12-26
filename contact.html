@@ -150,14 +150,25 @@
         const res = await fetch(API_URL + '?action=event&id=' + encodeURIComponent(eventId));
         const data = await res.json();
         const ev = data.success ? data.event : null;
-        if (!ev) {
+        const archived = data.archived || null;
+        if (!ev && !archived) {
           loader.innerHTML = '<p>This event could not be found. It may have ended or been removed. <a href="./" style="color:var(--primary)">Browse upcoming events</a>.</p>';
           return;
         }
-        document.title = 'Contact organizer: ' + ev.title;
-        const meta = [ev.formattedDateTime, ev.format, ev.city].filter(Boolean).join(' · ');
+        if (archived && !archived.canContactOrganizer) {
+          loader.innerHTML = '<p>' + esc(archived.status === 'cancelled'
+            ? "'" + archived.title + "' was cancelled."
+            : "'" + archived.title + "' has ended.") +
+            ' <a href="./" style="color:var(--primary)">Browse upcoming events</a>.</p>';
+          return;
+        }
+        const title = ev ? ev.title : archived.title;
+        document.title = 'Contact organizer: ' + title;
+        const meta = ev
+          ? [ev.formattedDateTime, ev.format, ev.city].filter(Boolean).join(' · ')
+          : archived.formattedWhen + (archived.status === 'cancelled' ? ' · Cancelled' : ' · Ended');
         content.innerHTML =
-          '<div class="event-title">' + esc(ev.title) + '</div>' +
+          '<div class="event-title">' + esc(title) + '</div>' +
           '<div class="event-meta">' + esc(meta) + '</div>' +
           '<p class="hint">Your message goes to the organizer, who can reply to your email directly. Their address is not shown.</p>' +
           '<label class="field-label" for="msg-name">Your name</label>' +

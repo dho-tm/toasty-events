@@ -170,7 +170,12 @@
         const data = await res.json();
         const ev = data.success ? data.event : null;
         if (!ev) {
-          loader.innerHTML = '<p>This event could not be found. It may have ended or been removed. <a href="./" style="color:var(--primary)">Browse upcoming events</a>.</p>';
+          loader.innerHTML = '<p>' + esc(data.archived
+            ? (data.archived.status === 'cancelled'
+              ? "'" + data.archived.title + "' was cancelled, so registration is closed."
+              : "'" + data.archived.title + "' has already ended, so registration is closed.")
+            : 'This event could not be found. It may have ended or been removed.') +
+            ' <a href="./" style="color:var(--primary)">Browse upcoming events</a>.</p>';
           return;
         }
         document.title = 'Register: ' + ev.title;

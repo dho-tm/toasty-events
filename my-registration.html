@@ -245,6 +245,23 @@
       }
     }
 
+    function renderArchived(a) {
+      document.title = a.title + (a.status === 'cancelled' ? ' (cancelled)' : ' (ended)');
+      const content = document.getElementById('content');
+      const heading = a.status === 'cancelled' ? 'This event was cancelled' : 'This event has ended';
+      const body = a.status === 'cancelled'
+        ? "'" + a.title + "' was cancelled. It was scheduled for " + a.formattedWhen + '.'
+        : "'" + a.title + "' ended " + (a.formattedEnd || a.formattedWhen) + '. Thanks for coming!';
+      content.innerHTML =
+        '<div class="event-title">' + esc(heading) + '</div>' +
+        '<p class="hint">' + esc(body) + '</p>' +
+        '<div class="btn-row">' +
+        (a.canContactOrganizer
+          ? '<a class="btn" href="' + esc(a.contactUrl) + '">Message the organizer</a>' : '') +
+        '<a class="btn secondary" href="./">All upcoming events</a>' +
+        '</div>';
+    }
+
     function renderExpired(data) {
       const content = document.getElementById('content');
       content.innerHTML =
@@ -289,6 +306,8 @@
         content.style.display = 'block';
         if (data.success && data.details) {
           renderDetails(data.details);
+        } else if (data.archived) {
+          renderArchived(data.archived);
         } else if (data.expired) {
           renderExpired(data);
         } else {

@@ -42,7 +42,9 @@ meetings — and for people to sign up and actually show up.
 
 Questions about an event? Use **Contact Organizer** on the event card
 — your message goes straight to the organizer, and they can reply to
-you directly.
+you directly. Clicking an old reminder link after the event tells you
+the event has ended (or was cancelled), and you can still message the
+organizer from there for a while afterwards.
 
 ### Organizing an event
 
