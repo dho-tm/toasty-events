@@ -10,9 +10,10 @@ meetings — and for people to sign up and actually show up.
 
 ## Why people care
 
-- **For attendees:** see what's coming up and register in seconds with
-  just your name and email (no account needed). The full details show
-  right away, and one reminder arrives before the event starts.
+- **For attendees:** see what's coming up and register in seconds —
+  just your email and a short sign-in code, no password. The full
+  details show right away, and one reminder arrives before the event
+  starts.
 - **For organizers:** publish an event with a short form and get a
   shareable registration link, a subscriber list (CSV) with your
   reminder, and messages from interested people — without exposing
@@ -29,11 +30,12 @@ meetings — and for people to sign up and actually show up.
 ### Attending an event
 
 1. Open the [events page](https://dho-tm.github.io/toasty-events/).
-2. Click **Subscribe / Register** on an event and enter your email
-   and name. First time? We'll email a short code to confirm your
-   address (check your junk folder if you don't see it) — after that,
-   registering is instant. Signed in (see below)? Registering is one
-   click, with your name and email already filled in.
+2. Click **Subscribe / Register** on an event and enter just your
+   email. We'll send a short code to sign you in (check your junk
+   folder if you don't see it) — no password. If we don't have your
+   name yet, we'll ask for it once before you register and remember
+   it. Already signed in (see below)? Registering is one click, with
+   your name and email already filled in.
 3. The full location or web conference link appears on screen, with
    calendar options. There's no confirmation email to dig for.
 4. You'll get one reminder shortly before the event starts, with a
