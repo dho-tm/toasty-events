@@ -139,6 +139,7 @@
     <button type="button" id="acct-btn" aria-haspopup="true" aria-expanded="false"></button>
     <div id="acct-menu" role="menu" style="display:none;">
       <a role="menuitem" href="manage.html">My events</a>
+      <a role="menuitem" href="my-registrations.html">My registrations</a>
       <a role="menuitem" href="create-event.html">Create event</a>
       <button type="button" role="menuitem" id="acct-settings-btn">Account settings</button>
       <button type="button" role="menuitem" id="acct-logout-btn">Log out</button>
@@ -265,7 +266,7 @@
 
     <header>
       <h1>Manage Subscriptions</h1>
-      <p id="subtitle">See the events you're subscribed to and unsubscribe from any of them.</p>
+      <p id="subtitle">Unsubscribe from any event below. Signed in? Your registrations also live under My registrations.</p>
     </header>
 
     <div class="card">
@@ -305,6 +306,10 @@
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbxiVWpvAKU0YfO9w_xU2h-A05HxW1IOcMHXV0GdP8OxA5uoh9vwJ4PiIEgQ7OMfN2dO0g/exec';
     const token = new URLSearchParams(window.location.search).get('token') || '';
+    // Deprecated (Version 34): without an emailed token this page has
+    // nothing to show — My Registrations is the signed-in home for
+    // this. Emailed unsubscribe links (with token) keep working.
+    if (!token) location.replace('my-registrations.html');
 
     const loader = document.getElementById('loader');
     const alertBox = document.getElementById('alert');

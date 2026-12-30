@@ -21,9 +21,10 @@ meetings — and for people to sign up and actually show up.
 - **Privacy by design:** the public page and registration page show
   only the city, never the street address or web conference link.
   Full details appear only after you register.
-- **Easy to leave:** every reminder email has a personal
-  manage-subscriptions link where you can unsubscribe from any event
-  with a checkbox — no account, no password.
+- **Easy to leave:** signed in, **My registrations** lists everything
+  you're registered for — full details, calendar buttons, and an
+  Unregister button for each. Every reminder email also carries a
+  personal unsubscribe link that works without signing in.
 
 ## How to use it
 
@@ -40,8 +41,9 @@ meetings — and for people to sign up and actually show up.
    calendar options. There's no confirmation email to dig for.
 4. You'll get one reminder shortly before the event starts, with a
    fresh link to your details.
-5. Changed your mind? Use the **Manage subscriptions / unsubscribe**
-   link in any email from ToastyEvents.
+5. Changed your mind? Open **My registrations** from the Account
+   menu (upper right, while signed in) and unregister there — or use
+   the unsubscribe link in any email from ToastyEvents.
 
 Questions about an event? Use **Contact Organizer** on the event card
 — your message goes straight to the organizer, and they can reply to
@@ -80,8 +82,10 @@ Anyone can have an account — there's no password. Click
 **Create / Manage Events** and confirm your email with the code we
 send you; that signs you in for this browser tab. While signed in,
 an **Account** menu in the upper-right corner of every page lets you
-jump to your events, create an event, set your name (used for
-one-click registration), or log out. Your session stays active while
+jump to your events, your registrations, create an event, set your
+name (used for one-click registration), or log out. **My
+registrations** shows your upcoming events with their full details
+and an Unregister button, plus a view-only list of past ones. Your session stays active while
 you use it and expires after 2 hours away, or when you close the tab.
 
 Problems or questions? [Report an issue](https://github.com/dho-tm/toasty-events/issues).

@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ToastyEvents - My Registrations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    // If a session already exists, never paint the email/code UI: show
+    // the loading state until the list loads (or the session turns out
+    // to be expired, and only then show the verify UI).
+    try {
+      if (JSON.parse(sessionStorage.getItem('toastyManageSession') || 'null')) {
+        document.documentElement.classList.add('has-session');
+      }
+    } catch (e) {}
+  </script>
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #f87171;
+      --success: #34d399;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 2rem 1rem;
+      min-height: 100vh;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    header { margin-bottom: 2rem; }
+    header h1 {
+      font-size: 2.25rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #818cf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+    header p { color: var(--text-muted); font-size: 1.05rem; }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 1.5rem;
+    }
+    label.field-label { display: block; font-weight: 600; margin-bottom: 0.5rem; }
+    input[type="text"], input[type="email"], input[type="url"], input[type="number"],
+    input[type="date"], input[type="time"], select, textarea {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--bg);
+      color: var(--text-main);
+      font-size: 1rem;
+      font-family: inherit;
+      margin-bottom: 1rem;
+      color-scheme: dark;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    /* iOS Safari date/time inputs overflow their card without this. */
+    input[type="date"], input[type="time"] {
+      -webkit-appearance: none; appearance: none;
+      max-width: 100%; min-width: 0;
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 560px) { .two-col { grid-template-columns: 1fr; } }
+    .field-help { color: var(--text-muted); font-size: 0.9rem; margin: -0.5rem 0 1rem; }
+    .duration-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: -0.25rem 0 1rem; align-items: center; }
+    .duration-row span { color: var(--text-muted); font-size: 0.92rem; }
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--primary); }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: white; font-weight: 600; }
+    .when-summary {
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid var(--primary);
+      border-radius: 12px;
+      padding: 0.85rem 1.1rem;
+      margin-bottom: 1.25rem;
+      display: none;
+    }
+    .btn {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: white;
+      padding: 0.75rem 1.6rem;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .alert {
+      display: none;
+      padding: 1rem 1.25rem;
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+      font-size: 0.98rem;
+    }
+    .alert.error { background: rgba(248, 113, 113, 0.12); border: 1px solid var(--danger); color: #fecaca; }
+    .alert.success { background: rgba(52, 211, 153, 0.12); border: 1px solid var(--success); color: #a7f3d0; }
+    .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    footer { margin-top: 2rem; text-align: center; }
+    footer a { color: var(--text-muted); }
+    .event-row { position:relative; display:flex; align-items:center; gap:1rem; width:100%; text-align:left; background:var(--bg); border:1px solid var(--card-border); border-radius:12px; padding:1rem 1.1rem; margin-bottom:0.75rem; color:var(--text-main); font-family:inherit; cursor:pointer; }
+    .event-row:hover { border-color:var(--primary); }
+    .event-row .main { flex:1; min-width:0; }
+    .event-row .t { display:block; font-weight:700; font-size:1.05rem; }
+    .event-row .m { display:block; color:var(--text-muted); font-size:0.92rem; margin-top:0.25rem; }
+    .event-row .edit-label { flex:none; color:#a5b4fc; border:1px solid var(--primary); border-radius:999px; padding:0.3rem 0.8rem; font-size:0.9rem; font-weight:600; white-space:nowrap; }
+    .event-row:hover .edit-label { background:rgba(99,102,241,0.15); }
+    .event-row.disabled { opacity:0.55; cursor:default; }
+    .event-row.disabled:hover { border-color:var(--card-border); }
+    .event-row.loading { cursor:wait; }
+    .event-row .row-overlay { position:absolute; inset:0; display:none; align-items:center; justify-content:center; gap:0.6rem; background:rgba(15,23,42,0.72); border-radius:12px; font-weight:600; }
+    .event-row.loading .row-overlay { display:flex; }
+    .spinner { width:20px; height:20px; flex:none; border-radius:50%; border:3px solid rgba(255,255,255,0.25); border-top-color:#fff; animation:spin 0.8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    #loading-wrap { display:none; text-align:center; padding:2rem 1rem; color:var(--text-muted); }
+    #loading-wrap .spinner { margin:0 auto 1rem; width:28px; height:28px; }
+    html.has-session #verify-wrap { display:none; }
+    html.has-session #loading-wrap { display:block; }
+    h2.section { margin:1.5rem 0 0.75rem; font-size:1.15rem; }
+    a { overflow-wrap:anywhere; }
+    /* Account corner (Version 32) */
+    #acct-corner { position:relative; display:flex; justify-content:flex-end; margin-bottom:1rem; }
+    #acct-btn { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; background:var(--card-bg); color:var(--text-main); border:1px solid var(--card-border); border-radius:999px; padding:0.45rem 1rem; font-size:0.92rem; font-family:inherit; cursor:pointer; }
+    #acct-btn:hover { border-color:var(--primary); }
+    #acct-menu, #acct-settings { position:absolute; top:calc(100% + 0.5rem); right:0; z-index:60; width:min(300px, calc(100vw - 2rem)); background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; padding:0.5rem; box-shadow:0 12px 32px rgba(0,0,0,0.45); }
+    #acct-menu a, #acct-menu button { display:block; width:100%; box-sizing:border-box; text-align:left; background:none; border:none; color:var(--text-main); font-family:inherit; font-size:1rem; padding:0.65rem 0.8rem; border-radius:8px; cursor:pointer; text-decoration:none; }
+    #acct-menu a:hover, #acct-menu button:hover { background:rgba(99,102,241,0.15); }
+    #acct-settings { padding:1rem; }
+    #acct-settings label { display:block; font-weight:600; margin-bottom:0.5rem; }
+    #acct-settings input { width:100%; box-sizing:border-box; padding:0.7rem 0.9rem; border-radius:10px; border:1px solid var(--card-border); background:var(--bg); color:var(--text-main); font-size:1rem; font-family:inherit; margin-bottom:0.6rem; }
+    #acct-settings-msg { color:var(--text-muted); font-size:0.9rem; min-height:1.2em; margin-bottom:0.8rem; }
+    .acct-settings-row { display:flex; gap:0.6rem; }
+    .acct-settings-row button { flex:1; padding:0.65rem 0.8rem; border-radius:10px; border:1px solid var(--card-border); background:var(--bg); color:var(--text-main); font-family:inherit; font-size:0.95rem; font-weight:600; cursor:pointer; }
+    #acct-save-btn { background:linear-gradient(135deg, var(--primary), var(--primary-hover)); border:none; color:white; }
+    .acct-settings-row button:disabled { opacity:0.5; cursor:not-allowed; }
+    .btn.secondary { background:transparent; border:1px solid var(--card-border); color:var(--text-main); }
+    .btn.danger { background:transparent; border:1px solid var(--danger); color:var(--danger); }
+    .btn-row { display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:1rem; }
+    .reg-details { display:none; border:1px solid var(--card-border); border-top:none; border-radius:0 0 12px 12px; padding:1rem 1.1rem; margin:-0.75rem 0 0.75rem; background:rgba(15,23,42,0.5); }
+    .reg-details.open { display:block; }
+    .event-row.open { border-radius:12px 12px 0 0; margin-bottom:0.75rem; }
+    .detail-row { margin-bottom:0.6rem; }
+    .detail-row strong { color:var(--text-muted); font-weight:600; }
+    .event-desc { margin-bottom:1rem; white-space:pre-wrap; }
+    .event-photo { width:100%; max-height:320px; object-fit:cover; border-radius:12px; margin-bottom:1rem; }
+    .hint { color:var(--text-muted); margin-bottom:1rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+  <!-- Account corner (Version 32): shown only when signed in. -->
+  <div id="acct-corner" style="display:none;">
+    <button type="button" id="acct-btn" aria-haspopup="true" aria-expanded="false"></button>
+    <div id="acct-menu" role="menu" style="display:none;">
+      <a role="menuitem" href="manage.html">My events</a>
+      <a role="menuitem" href="my-registrations.html">My registrations</a>
+      <a role="menuitem" href="create-event.html">Create event</a>
+      <button type="button" role="menuitem" id="acct-settings-btn">Account settings</button>
+      <button type="button" role="menuitem" id="acct-logout-btn">Log out</button>
+    </div>
+    <div id="acct-settings" style="display:none;">
+      <label for="acct-name">Your name</label>
+      <input type="text" id="acct-name" autocomplete="name" maxlength="100" placeholder="Shown when you register">
+      <p id="acct-settings-msg" role="status"></p>
+      <div class="acct-settings-row">
+        <button type="button" id="acct-save-btn">Save name</button>
+        <button type="button" id="acct-cancel-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function () {
+    var API = 'https://script.google.com/macros/s/AKfycbxiVWpvAKU0YfO9w_xU2h-A05HxW1IOcMHXV0GdP8OxA5uoh9vwJ4PiIEgQ7OMfN2dO0g/exec';
+    var corner = document.getElementById('acct-corner');
+    var btn = document.getElementById('acct-btn');
+    var menu = document.getElementById('acct-menu');
+    var settings = document.getElementById('acct-settings');
+    function readSession() {
+      try { return JSON.parse(sessionStorage.getItem('toastyManageSession') || 'null'); }
+      catch (e) { return null; }
+    }
+    function writeSession(email, token, name) {
+      try {
+        sessionStorage.setItem('toastyManageSession',
+          JSON.stringify({ email: email, token: token, name: name || '' }));
+      } catch (e) {}
+    }
+    function render() {
+      var s = readSession();
+      if (!s || !s.email || !s.token) { corner.style.display = 'none'; return; }
+      btn.textContent = 'Account: ' + s.email + ' \u25be';
+      corner.style.display = 'flex';
+    }
+    function closeAll() {
+      menu.style.display = 'none'; settings.style.display = 'none';
+      btn.setAttribute('aria-expanded', 'false');
+    }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = menu.style.display !== 'none' || settings.style.display !== 'none';
+      closeAll();
+      if (!open) { menu.style.display = 'block'; btn.setAttribute('aria-expanded', 'true'); }
+    });
+    document.addEventListener('click', function (e) {
+      if (!corner.contains(e.target)) closeAll();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeAll();
+    });
+    document.getElementById('acct-logout-btn').addEventListener('click', function () {
+      try {
+        sessionStorage.removeItem('toastyManageSession');
+      } catch (e) {}
+      location.href = './';
+    });
+    document.getElementById('acct-settings-btn').addEventListener('click', function () {
+      var s = readSession(); if (!s) return;
+      menu.style.display = 'none';
+      settings.style.display = 'block';
+      var input = document.getElementById('acct-name');
+      var msg = document.getElementById('acct-settings-msg');
+      input.value = s.name || '';
+      msg.textContent = 'Loading\u2026';
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'getAccount', token: s.token }) })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.success) {
+            writeSession(data.email || s.email, data.verificationToken || s.token, data.name || '');
+            input.value = data.name || '';
+            msg.textContent = data.name
+              ? 'This name is used when you register for events.'
+              : 'Add your name so registering takes one click.';
+            render();
+          } else if (data.sessionExpired) {
+            try { sessionStorage.removeItem('toastyManageSession'); } catch (e) {}
+            render(); closeAll();
+          } else {
+            msg.textContent = data.error || 'Could not load your account.';
+          }
+        })
+        .catch(function () { msg.textContent = 'Could not load your account. Please try again.'; });
+    });
+    document.getElementById('acct-cancel-btn').addEventListener('click', closeAll);
+    document.getElementById('acct-save-btn').addEventListener('click', function () {
+      var s = readSession(); if (!s) return;
+      var saveBtn = document.getElementById('acct-save-btn');
+      var msg = document.getElementById('acct-settings-msg');
+      var name = document.getElementById('acct-name').value.trim();
+      if (!name) { msg.textContent = 'Please enter a name.'; return; }
+      saveBtn.disabled = true; saveBtn.textContent = 'Saving\u2026';
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'setAccountName', token: s.token, name: name }) })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          saveBtn.disabled = false; saveBtn.textContent = 'Save name';
+          if (data.success) {
+            writeSession(data.email || s.email, data.verificationToken || s.token, data.name || name);
+            msg.textContent = 'Saved. Registering will use this name.';
+            render();
+            setTimeout(closeAll, 900);
+          } else if (data.sessionExpired) {
+            try { sessionStorage.removeItem('toastyManageSession'); } catch (e) {}
+            render(); closeAll();
+          } else {
+            msg.textContent = data.error || 'Could not save. Please try again.';
+          }
+        })
+        .catch(function () {
+          saveBtn.disabled = false; saveBtn.textContent = 'Save name';
+          msg.textContent = 'Could not save. Please try again.';
+        });
+    });
+    // Pages call this after sign-in / session renewal so the corner
+    // appears or updates without a reload.
+    window.toastyAccountRefresh = render;
+    render();
+  })();
+  </script>
+
+    <header>
+      <h1>My Registrations</h1>
+      <p>Events you're registered for, with the full details. Unregister any time before an event starts.</p>
+    </header>
+    <div class="card">
+      <div id="alert" class="alert" role="alert"></div>
+      <div id="loading-wrap" aria-live="polite">
+        <div class="spinner"></div>
+        <p id="loading-text">Loading your registrations…</p>
+        <p id="loading-retry" style="display:none; margin-top:1rem;"><button class="btn" id="retry-btn" type="button">Try again</button></p>
+      </div>
+      <div id="verify-wrap">
+        <label class="field-label" for="f-email">Your Email</label>
+        <input type="email" id="f-email" autocomplete="email">
+        <p class="field-help">We will email you a 6-digit code to sign in. Your session stays active while you use it and expires after 2 hours away.</p>
+        <button class="btn" id="send-code-btn" type="button">Send Verification Code</button>
+        <div id="code-row" style="display:none; margin-top:1rem;">
+          <label class="field-label" for="f-code">Verification Code</label>
+          <input type="text" id="f-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+          <button class="btn" id="verify-code-btn" type="button">Sign In</button>
+        </div>
+      </div>
+      <div id="list-wrap" style="display:none;">
+        <div id="upcoming"></div>
+        <div id="past"></div>
+      </div>
+      <input type="text" id="f-website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    </div>
+    <footer><a href="./">← Back to upcoming events</a></footer>
+    <p style="text-align:center; margin-top:1rem;"><a href="https://github.com/dho-tm/toasty-events/issues" target="_blank" rel="noopener" style="color:#93c5fd;">Report a problem or ask for help</a></p>
+  </div>
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxiVWpvAKU0YfO9w_xU2h-A05HxW1IOcMHXV0GdP8OxA5uoh9vwJ4PiIEgQ7OMfN2dO0g/exec';
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function showAlert(type, msg) { const a=$('alert'); a.className='alert '+type; a.textContent=msg; a.style.display='block'; }
+    async function apiPost(payload) {
+      const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(payload) });
+      return res.json();
+    }
+    function session() {
+      try { return JSON.parse(sessionStorage.getItem('toastyManageSession') || 'null'); } catch (e) { return null; }
+    }
+    function saveSession(email, token, name) {
+      const prev = session();
+      try { sessionStorage.setItem('toastyManageSession', JSON.stringify({ email, token, name: name != null ? name : ((prev && prev.name) || '') })); } catch (e) {}
+      if (window.toastyAccountRefresh) window.toastyAccountRefresh();
+    }
+    function clearSession() {
+      try { sessionStorage.removeItem('toastyManageSession'); } catch (e) {}
+      if (window.toastyAccountRefresh) window.toastyAccountRefresh();
+    }
+    function showVerify() {
+      document.documentElement.classList.remove('has-session');
+      $('loading-wrap').style.display='none';
+      $('list-wrap').style.display='none'; $('verify-wrap').style.display='block';
+    }
+
+    function icsEscape(s) {
+      return String(s == null ? '' : s)
+        .replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,')
+        .replace(/\r?\n/g, '\\n');
+    }
+    function downloadIcs(d) {
+      const local = (dateStr, timeStr) => {
+        const m = String(timeStr || '').match(/^(\d{1,2}):(\d{2})/);
+        const hh = m ? m[1].padStart(2, '0') : '00';
+        const mm = m ? m[2] : '00';
+        return String(dateStr).replace(/-/g, '') + 'T' + hh + mm + '00';
+      };
+      const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      const locationText = d.format === 'Web Conference'
+        ? (d.webConfUrl || '') : (d.locationDetails || d.webConfUrl || '');
+      const lines = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ToastyEvents//EN',
+        'BEGIN:VEVENT',
+        'UID:' + d.eventId + '@toasty-events',
+        'DTSTAMP:' + stamp,
+        'DTSTART;TZID=' + d.timezone + ':' + local(d.dateStr, d.startTimeStr),
+        'DTEND;TZID=' + d.timezone + ':' + local(d.dateStr, d.endTimeStr),
+        'SUMMARY:' + icsEscape(d.title),
+        'DESCRIPTION:' + icsEscape(d.description || ''),
+        'LOCATION:' + icsEscape(locationText),
+        'END:VEVENT', 'END:VCALENDAR'
+      ];
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = String(d.title || 'event').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') + '.ics';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    let upcoming = [];
+    function detailsHtml(d, i) {
+      return (d.imageUrl ? '<img class="event-photo" src="' + esc(d.imageUrl) + '" alt="">' : '') +
+        '<p class="hint">Registered as ' + esc(d.registrantName || d.registrantEmail) +
+        ' (' + esc(d.registrantEmail) + ').</p>' +
+        (d.description ? '<div class="event-desc">' + esc(d.description) + '</div>' : '') +
+        '<p class="detail-row"><strong>When:</strong> ' + esc(d.formattedWhen) + '</p>' +
+        (d.format ? '<p class="detail-row"><strong>Format:</strong> ' + esc(d.format) + '</p>' : '') +
+        (d.locationDetails ? '<p class="detail-row"><strong>Location:</strong> ' + esc(d.locationDetails) + '</p>' : '') +
+        (d.webConfUrl ? '<p class="detail-row"><strong>Join online:</strong> <a href="' + esc(d.webConfUrl) + '" style="color:var(--primary)">' + esc(d.webConfUrl) + '</a></p>' : '') +
+        (d.infoUrl ? '<p class="detail-row"><strong>More info:</strong> <a href="' + esc(d.infoUrl) + '" style="color:var(--primary)">' + esc(d.infoUrl) + '</a></p>' : '') +
+        '<div class="btn-row">' +
+        (d.googleCalendarUrl ? '<a class="btn" href="' + esc(d.googleCalendarUrl) + '" target="_blank" rel="noopener">Add to Google Calendar</a>' : '') +
+        '<button class="btn secondary" type="button" data-ics="' + i + '">Download .ics</button>' +
+        '<a class="btn secondary" href="' + esc(d.contactUrl) + '">Message the organizer</a>' +
+        '</div>' +
+        '<div class="btn-row">' +
+        '<button class="btn danger" type="button" data-unregister="' + i + '">Unregister</button>' +
+        '</div>';
+    }
+
+    async function loadList() {
+      const s = session(); if (!s) { showVerify(); return; }
+      $('verify-wrap').style.display='none'; $('list-wrap').style.display='none';
+      $('loading-retry').style.display='none';
+      $('loading-text').textContent = 'Loading your registrations…';
+      $('loading-wrap').style.display='block';
+      let data;
+      try {
+        data = await apiPost({ action:'listMyRegistrations', token:s.token });
+      } catch (e) {
+        $('loading-text').textContent = 'Could not load your registrations. Please check your connection and try again.';
+        $('loading-retry').style.display='block';
+        return;
+      }
+      if (!data.success) {
+        clearSession();
+        showVerify();
+        showAlert('error', data.sessionExpired ? 'Your session has expired. Please verify your email again.' : (data.error || 'Could not load your registrations.'));
+        return;
+      }
+      if (data.verificationToken) saveSession(data.email || s.email, data.verificationToken, data.name);
+      $('loading-wrap').style.display='none';
+      $('verify-wrap').style.display='none'; $('list-wrap').style.display='block';
+      upcoming = data.upcoming || [];
+      const past = data.past || [];
+      $('upcoming').innerHTML = '<h2 class="section">Upcoming</h2>' + (upcoming.length
+        ? upcoming.map((d, i) =>
+            '<button type="button" class="event-row" data-toggle="' + i + '" aria-expanded="false" aria-label="Details for ' + esc(d.title) + '">' +
+            '<span class="main"><span class="t">' + esc(d.title) + '</span>' +
+            '<span class="m">' + esc(d.formattedWhen) + (d.format ? ' · ' + esc(d.format) : '') + '</span></span>' +
+            '<span class="edit-label">Details ›</span></button>' +
+            '<div class="reg-details" id="details-' + i + '">' + detailsHtml(d, i) + '</div>'
+          ).join('')
+        : '<p style="color:var(--text-muted)">You are not registered for any upcoming events. <a href="./" style="color:var(--primary)">Browse events</a></p>');
+      $('past').innerHTML = past.length
+        ? '<h2 class="section">Past registrations</h2>' + past.map(e =>
+            '<div class="event-row disabled"><span class="main"><span class="t">' + esc(e.title) + '</span>' +
+            '<span class="m">' + esc(e.formattedWhen) +
+            (e.format ? ' · ' + esc(e.format) : '') + (e.city ? ' · ' + esc(e.city) : '') +
+            ' · ' + (e.status === 'cancelled' ? 'Cancelled' : 'Ended') + '</span></span></div>'
+          ).join('')
+        : '';
+      document.querySelectorAll('[data-toggle]').forEach(btn => btn.addEventListener('click', () => {
+        const panel = $('details-' + btn.dataset.toggle);
+        const open = panel.classList.toggle('open');
+        btn.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }));
+      document.querySelectorAll('[data-ics]').forEach(btn => btn.addEventListener('click', () => downloadIcs(upcoming[Number(btn.dataset.ics)])));
+      document.querySelectorAll('[data-unregister]').forEach(btn => btn.addEventListener('click', async () => {
+        const d = upcoming[Number(btn.dataset.unregister)];
+        if (!confirm('Unregister from "' + d.title + '"? You will no longer receive its reminder.')) return;
+        btn.disabled = true; btn.textContent = 'Unregistering…';
+        try {
+          const r = await apiPost({ action:'unregisterFromEvent', token:session().token, eventId:d.eventId });
+          if (r.verificationToken) saveSession(session().email, r.verificationToken);
+          if (r.success) {
+            showAlert('success', 'You have unregistered from "' + d.title + '".');
+            await loadList();
+            return;
+          }
+          if (r.sessionExpired) { clearSession(); showVerify(); showAlert('error', 'Your session has expired. Please verify your email again.'); return; }
+          showAlert('error', r.error || 'Could not unregister. Please try again.');
+        } catch (e) { showAlert('error', 'Could not unregister. Please try again.'); }
+        btn.disabled = false; btn.textContent = 'Unregister';
+      }));
+    }
+
+    $('send-code-btn').addEventListener('click', async () => {
+      const email = $('f-email').value.trim();
+      if (!email) return showAlert('error', 'Please enter your email.');
+      const btn = $('send-code-btn'); btn.disabled = true; btn.textContent = 'Sending…';
+      try {
+        const data = await apiPost({ action:'requestOrganizerCode', email, website:$('f-website').value });
+        if (data.success) { $('code-row').style.display='block'; showAlert('success', 'Code sent to ' + email + '. It expires in 15 minutes.'); btn.textContent='Resend Code'; }
+        else { showAlert('error', data.error || 'Could not send the code.'); btn.textContent='Send Verification Code'; }
+      } catch (e) { showAlert('error', 'Could not send the code. Please try again.'); btn.textContent='Send Verification Code'; }
+      btn.disabled = false;
+    });
+    $('verify-code-btn').addEventListener('click', async () => {
+      const email = $('f-email').value.trim(), code = $('f-code').value.trim();
+      if (!code) return showAlert('error', 'Please enter the code from your email.');
+      const btn = $('verify-code-btn'); btn.disabled = true; btn.textContent = 'Signing in…';
+      try {
+        const data = await apiPost({ action:'verifyOrganizerCode', email, code });
+        if (data.success) { saveSession(email.toLowerCase(), data.verificationToken, data.name); $('alert').style.display='none'; await loadList(); }
+        else showAlert('error', data.error || 'Verification failed.');
+      } catch (e) { showAlert('error', 'Verification failed. Please try again.'); }
+      btn.disabled = false; btn.textContent = 'Sign In';
+    });
+    $('retry-btn').addEventListener('click', loadList);
+    if (session()) loadList();
+  </script>
+</body>
+</html>
