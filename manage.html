@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ToastyEvents - Create / Manage Events</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #f87171;
+      --success: #34d399;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 2rem 1rem;
+      min-height: 100vh;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    header { margin-bottom: 2rem; }
+    header h1 {
+      font-size: 2.25rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #818cf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+    header p { color: var(--text-muted); font-size: 1.05rem; }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 1.5rem;
+    }
+    label.field-label { display: block; font-weight: 600; margin-bottom: 0.5rem; }
+    input[type="text"], input[type="email"], input[type="url"], input[type="number"],
+    input[type="date"], input[type="time"], select, textarea {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--bg);
+      color: var(--text-main);
+      font-size: 1rem;
+      font-family: inherit;
+      margin-bottom: 1rem;
+      color-scheme: dark;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    /* iOS Safari date/time inputs overflow their card without this. */
+    input[type="date"], input[type="time"] {
+      -webkit-appearance: none; appearance: none;
+      max-width: 100%; min-width: 0;
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 560px) { .two-col { grid-template-columns: 1fr; } }
+    .field-help { color: var(--text-muted); font-size: 0.9rem; margin: -0.5rem 0 1rem; }
+    .duration-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: -0.25rem 0 1rem; align-items: center; }
+    .duration-row span { color: var(--text-muted); font-size: 0.92rem; }
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--primary); }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: white; font-weight: 600; }
+    .when-summary {
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid var(--primary);
+      border-radius: 12px;
+      padding: 0.85rem 1.1rem;
+      margin-bottom: 1.25rem;
+      display: none;
+    }
+    .btn {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: white;
+      padding: 0.75rem 1.6rem;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .alert {
+      display: none;
+      padding: 1rem 1.25rem;
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+      font-size: 0.98rem;
+    }
+    .alert.error { background: rgba(248, 113, 113, 0.12); border: 1px solid var(--danger); color: #fecaca; }
+    .alert.success { background: rgba(52, 211, 153, 0.12); border: 1px solid var(--success); color: #a7f3d0; }
+    .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    footer { margin-top: 2rem; text-align: center; }
+    footer a { color: var(--text-muted); }
+  </style>
+    .event-row { display:block; width:100%; text-align:left; background:var(--bg); border:1px solid var(--card-border); border-radius:12px; padding:1rem 1.1rem; margin-bottom:0.75rem; color:var(--text-main); font-family:inherit; cursor:pointer; }
+    .event-row:hover { border-color:var(--primary); }
+    .event-row .t { font-weight:700; font-size:1.05rem; }
+    .event-row .m { color:var(--text-muted); font-size:0.92rem; margin-top:0.25rem; }
+    .event-row.disabled { opacity:0.55; cursor:default; }
+    .event-row.disabled:hover { border-color:var(--card-border); }
+    h2.section { margin:1.5rem 0 0.75rem; font-size:1.15rem; }
+    a { overflow-wrap:anywhere; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Create / Manage Events</h1>
+      <p>Verify your organizer email to see your events, or create a new one. No account or password — the code proves the inbox is yours.</p>
+    </header>
+    <div class="card">
+      <div id="alert" class="alert" role="alert"></div>
+      <div id="verify-wrap">
+        <label class="field-label" for="f-email">Organizer Email</label>
+        <input type="email" id="f-email" autocomplete="email">
+        <p class="field-help">We will email you a 6-digit code. Your session lasts about 2 hours.</p>
+        <button class="btn" id="send-code-btn" type="button">Send Verification Code</button>
+        <div id="code-row" style="display:none; margin-top:1rem;">
+          <label class="field-label" for="f-code">Verification Code</label>
+          <input type="text" id="f-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+          <button class="btn" id="verify-code-btn" type="button">Verify Email</button>
+        </div>
+      </div>
+      <div id="list-wrap" style="display:none;">
+        <p id="who" style="color:var(--text-muted); margin-bottom:1rem;"></p>
+        <a class="btn" href="create-event.html">➕ Create new event</a>
+        <div id="events"></div>
+        <div id="pending"></div>
+        <div id="past"></div>
+      </div>
+      <input type="text" id="f-website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    </div>
+    <footer><a href="./">← Back to upcoming events</a></footer>
+    <p style="text-align:center; margin-top:1rem;"><a href="https://github.com/dho-tm/toasty-events/issues" target="_blank" rel="noopener" style="color:#93c5fd;">Report a problem or ask for help</a></p>
+  </div>
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxiVWpvAKU0YfO9w_xU2h-A05HxW1IOcMHXV0GdP8OxA5uoh9vwJ4PiIEgQ7OMfN2dO0g/exec';
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function showAlert(type, msg) { const a=$('alert'); a.className='alert '+type; a.textContent=msg; a.style.display='block'; }
+    async function apiPost(payload) {
+      const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(payload) });
+      return res.json();
+    }
+    function session() {
+      try { return JSON.parse(sessionStorage.getItem('toastyManageSession') || 'null'); } catch (e) { return null; }
+    }
+    function saveSession(email, token) {
+      try { sessionStorage.setItem('toastyManageSession', JSON.stringify({ email, token })); } catch (e) {}
+    }
+    function clearSession() { try { sessionStorage.removeItem('toastyManageSession'); } catch (e) {} }
+
+    async function loadList() {
+      const s = session(); if (!s) return;
+      const data = await apiPost({ action:'listMyEvents', token:s.token });
+      if (!data.success) {
+        clearSession();
+        $('list-wrap').style.display='none'; $('verify-wrap').style.display='block';
+        showAlert('error', data.sessionExpired ? 'Your session has expired. Please verify your email again.' : (data.error || 'Could not load your events.'));
+        return;
+      }
+      $('verify-wrap').style.display='none'; $('list-wrap').style.display='block';
+      $('who').textContent = 'Signed in as ' + data.email;
+      const ev = data.events || [], pend = data.pendingInvites || [], past = data.pastEvents || [];
+      $('events').innerHTML = '<h2 class="section">Your events</h2>' + (ev.length
+        ? ev.map(e => '<button type="button" class="event-row" data-event="' + esc(e.eventId) + '"><span class="t">' + esc(e.title) + '</span><div class="m">' + esc(e.formattedWhen) + ' · ' + (e.visibility === 'invite-only' ? 'Invite-only' : 'Public') + ' · ' + e.registrantCount + ' registered</div></button>').join('')
+        : '<p style="color:var(--text-muted)">No events yet — create your first event above.</p>');
+      $('pending').innerHTML = pend.length
+        ? '<h2 class="section">Invitations</h2>' + pend.map(e => '<div class="event-row disabled"><span class="t">' + esc(e.title) + '</span><div class="m">' + esc(e.formattedWhen) + ' · invitation pending — check your email to accept</div></div>').join('')
+        : '';
+      $('past').innerHTML = past.length
+        ? '<h2 class="section">Past events</h2>' + past.map(e => '<div class="event-row disabled"><span class="t">' + esc(e.title) + '</span><div class="m">' + esc(e.formattedWhen) + ' · ' + (e.status === 'cancelled' ? 'Cancelled' : 'Ended') + '</div></div>').join('')
+        : '';
+      document.querySelectorAll('[data-event]').forEach(btn => btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+          const r = await apiPost({ action:'getEditLinkForEvent', token:session().token, eventId:btn.dataset.event });
+          if (r.success && r.editUrl) { location.href = r.editUrl; return; }
+          if (r.sessionExpired) { clearSession(); location.reload(); return; }
+          showAlert('error', r.error || 'Could not open that event.');
+        } catch (e) { showAlert('error', 'Could not open that event. Please try again.'); }
+        btn.disabled = false;
+      }));
+    }
+
+    $('send-code-btn').addEventListener('click', async () => {
+      const email = $('f-email').value.trim();
+      if (!email) return showAlert('error', 'Please enter your organizer email.');
+      const btn = $('send-code-btn'); btn.disabled = true; btn.textContent = 'Sending…';
+      try {
+        const data = await apiPost({ action:'requestOrganizerCode', email, website:$('f-website').value });
+        if (data.success) { $('code-row').style.display='block'; showAlert('success', 'Code sent to ' + email + '. It expires in 15 minutes.'); btn.textContent='Resend Code'; }
+        else { showAlert('error', data.error || 'Could not send the code.'); btn.textContent='Send Verification Code'; }
+      } catch (e) { showAlert('error', 'Could not send the code. Please try again.'); btn.textContent='Send Verification Code'; }
+      btn.disabled = false;
+    });
+    $('verify-code-btn').addEventListener('click', async () => {
+      const email = $('f-email').value.trim(), code = $('f-code').value.trim();
+      if (!code) return showAlert('error', 'Please enter the code from your email.');
+      const btn = $('verify-code-btn'); btn.disabled = true; btn.textContent = 'Verifying…';
+      try {
+        const data = await apiPost({ action:'verifyOrganizerCode', email, code });
+        if (data.success) { saveSession(email.toLowerCase(), data.verificationToken); $('alert').style.display='none'; await loadList(); }
+        else showAlert('error', data.error || 'Verification failed.');
+      } catch (e) { showAlert('error', 'Verification failed. Please try again.'); }
+      btn.disabled = false; btn.textContent = 'Verify Email';
+    });
+
+    if (session()) loadList();
+  </script>
+</body>
+</html>

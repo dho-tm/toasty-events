@@ -345,6 +345,18 @@
 
     let verifiedEmail = '';
     let verificationToken = '';
+    // Coming from Create / Manage with a live session: skip the code.
+    try {
+      const s = JSON.parse(sessionStorage.getItem('toastyManageSession') || 'null');
+      if (s && s.email && s.token) {
+        verifiedEmail = s.email; verificationToken = s.token;
+        document.addEventListener('DOMContentLoaded', () => {
+          $('verify-wrap').style.display = 'none';
+          $('form-wrap').style.display = 'block';
+          $('verified-note').textContent = 'Organizer: ' + verifiedEmail + ' (verified). Your manage link will be emailed here.';
+        });
+      }
+    } catch (e) {}
     async function apiPost(payload) {
       const res = await fetch(API_URL, {
         method: 'POST',
@@ -387,6 +399,7 @@
         if (data.success) {
           verifiedEmail = email;
           verificationToken = data.verificationToken;
+          try { sessionStorage.setItem('toastyManageSession', JSON.stringify({ email: email.toLowerCase(), token: verificationToken })); } catch (e) {}
           $('verify-wrap').style.display = 'none';
           $('form-wrap').style.display = 'block';
           $('verified-note').textContent = 'Organizer: ' + verifiedEmail + ' (verified). Your manage link will be emailed here.';
@@ -452,7 +465,9 @@
             (data.registerUrl
               ? '<p style="margin-bottom:1.25rem">Share this registration link:<br><a href="' + esc(data.registerUrl) + '" style="color:var(--primary);word-break:break-all">' + esc(data.registerUrl) + '</a></p>'
               : '') +
-            '<a class="btn" href="./">See all upcoming events</a>';
+            (data.editUrl ? '<p style="margin-bottom:1.25rem"><a class="btn" href="' + esc(data.editUrl) + '">Manage this event</a></p>' : '') +
+            '<p><a class="btn" href="manage.html">Back to my events</a> ' +
+            '<a class="btn" href="./">See all upcoming events</a></p>';
           $('done').style.display = 'block';
         } else {
           showAlert('error', data.error || 'Could not create the event. Please try again.');

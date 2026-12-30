@@ -495,8 +495,8 @@
           <h1>Upcoming Active Events</h1>
           <p>Explore upcoming events, subscribe to attend, or contact the event organizers.</p>
         </div>
-        <a id="create-event-btn" href="#" target="_blank" class="btn-create-event">
-          ➕ Create Event
+        <a id="create-event-btn" href="manage.html" class="btn-create-event">
+          ➕ Create / Manage Events
         </a>
       </div>
     </header>
@@ -599,10 +599,8 @@
         createUrl = res.createEventFormUrl || '';
       }
 
-      if (createUrl && createUrl !== '#') {
-        const btn = document.getElementById('create-event-btn');
-        if (btn) btn.href = createUrl;
-      }
+      // Create / Manage button always goes to manage.html (Version 29);
+      // the API createEventFormUrl is ignored here.
 
       eventsData = events;
 

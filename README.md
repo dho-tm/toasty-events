@@ -48,9 +48,11 @@ organizer from there for a while afterwards.
 
 ### Organizing an event
 
-1. Click **Create Event** on the
-   [events page](https://dho-tm.github.io/toasty-events/). First
-   confirm your organizer email with the code we send you, then fill in
+1. Click **Create / Manage Events** on the
+   [events page](https://dho-tm.github.io/toasty-events/) and confirm
+   your organizer email with the code we send you. You will see every
+   event you organize (including ones you co-organize and past ones),
+   so a lost manage-link email is no problem. To create an event, fill in
    the title, description, date, time, timezone, and format
    (in-person, web conference, or hybrid). Choose **Public** to list
    it on the events page, or **Invite-only** to keep it hidden and
