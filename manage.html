@@ -7,6 +7,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    // If a session already exists, never paint the email/code UI: show
+    // the loading state until the list loads (or the session turns out
+    // to be expired, and only then show the verify UI).
+    try {
+      if (JSON.parse(sessionStorage.getItem('toastyManageSession') || 'null')) {
+        document.documentElement.classList.add('has-session');
+      }
+    } catch (e) {}
+  </script>
   <style>
     :root {
       --primary: #6366f1;
@@ -116,12 +126,24 @@
     .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
     footer { margin-top: 2rem; text-align: center; }
     footer a { color: var(--text-muted); }
-    .event-row { display:block; width:100%; text-align:left; background:var(--bg); border:1px solid var(--card-border); border-radius:12px; padding:1rem 1.1rem; margin-bottom:0.75rem; color:var(--text-main); font-family:inherit; cursor:pointer; }
+    .event-row { position:relative; display:flex; align-items:center; gap:1rem; width:100%; text-align:left; background:var(--bg); border:1px solid var(--card-border); border-radius:12px; padding:1rem 1.1rem; margin-bottom:0.75rem; color:var(--text-main); font-family:inherit; cursor:pointer; }
     .event-row:hover { border-color:var(--primary); }
-    .event-row .t { font-weight:700; font-size:1.05rem; }
-    .event-row .m { color:var(--text-muted); font-size:0.92rem; margin-top:0.25rem; }
+    .event-row .main { flex:1; min-width:0; }
+    .event-row .t { display:block; font-weight:700; font-size:1.05rem; }
+    .event-row .m { display:block; color:var(--text-muted); font-size:0.92rem; margin-top:0.25rem; }
+    .event-row .edit-label { flex:none; color:#a5b4fc; border:1px solid var(--primary); border-radius:999px; padding:0.3rem 0.8rem; font-size:0.9rem; font-weight:600; white-space:nowrap; }
+    .event-row:hover .edit-label { background:rgba(99,102,241,0.15); }
     .event-row.disabled { opacity:0.55; cursor:default; }
     .event-row.disabled:hover { border-color:var(--card-border); }
+    .event-row.loading { cursor:wait; }
+    .event-row .row-overlay { position:absolute; inset:0; display:none; align-items:center; justify-content:center; gap:0.6rem; background:rgba(15,23,42,0.72); border-radius:12px; font-weight:600; }
+    .event-row.loading .row-overlay { display:flex; }
+    .spinner { width:20px; height:20px; flex:none; border-radius:50%; border:3px solid rgba(255,255,255,0.25); border-top-color:#fff; animation:spin 0.8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    #loading-wrap { display:none; text-align:center; padding:2rem 1rem; color:var(--text-muted); }
+    #loading-wrap .spinner { margin:0 auto 1rem; width:28px; height:28px; }
+    html.has-session #verify-wrap { display:none; }
+    html.has-session #loading-wrap { display:block; }
     h2.section { margin:1.5rem 0 0.75rem; font-size:1.15rem; }
     a { overflow-wrap:anywhere; }
   </style>
@@ -134,10 +156,15 @@
     </header>
     <div class="card">
       <div id="alert" class="alert" role="alert"></div>
+      <div id="loading-wrap" aria-live="polite">
+        <div class="spinner"></div>
+        <p id="loading-text">Loading your events…</p>
+        <p id="loading-retry" style="display:none; margin-top:1rem;"><button class="btn" id="retry-btn" type="button">Try again</button></p>
+      </div>
       <div id="verify-wrap">
         <label class="field-label" for="f-email">Organizer Email</label>
         <input type="email" id="f-email" autocomplete="email">
-        <p class="field-help">We will email you a 6-digit code. Your session lasts about 2 hours.</p>
+        <p class="field-help">We will email you a 6-digit code. Your session stays active while you use it and expires after 2 hours away.</p>
         <button class="btn" id="send-code-btn" type="button">Send Verification Code</button>
         <div id="code-row" style="display:none; margin-top:1rem;">
           <label class="field-label" for="f-code">Verification Code</label>
@@ -174,36 +201,64 @@
     }
     function clearSession() { try { sessionStorage.removeItem('toastyManageSession'); } catch (e) {} }
 
+    function showVerify() {
+      document.documentElement.classList.remove('has-session');
+      $('loading-wrap').style.display='none';
+      $('list-wrap').style.display='none'; $('verify-wrap').style.display='block';
+    }
     async function loadList() {
-      const s = session(); if (!s) return;
-      const data = await apiPost({ action:'listMyEvents', token:s.token });
+      const s = session(); if (!s) { showVerify(); return; }
+      // Session exists: loading state only — the email/code UI appears
+      // only if the session is confirmed expired.
+      $('verify-wrap').style.display='none'; $('list-wrap').style.display='none';
+      $('loading-retry').style.display='none';
+      $('loading-text').textContent = 'Loading your events…';
+      $('loading-wrap').style.display='block';
+      let data;
+      try {
+        data = await apiPost({ action:'listMyEvents', token:s.token });
+      } catch (e) {
+        $('loading-text').textContent = 'Could not load your events. Please check your connection and try again.';
+        $('loading-retry').style.display='block';
+        return;
+      }
       if (!data.success) {
         clearSession();
-        $('list-wrap').style.display='none'; $('verify-wrap').style.display='block';
+        showVerify();
         showAlert('error', data.sessionExpired ? 'Your session has expired. Please verify your email again.' : (data.error || 'Could not load your events.'));
         return;
       }
+      // Sliding expiry: store the fresh 2-hour token the backend sent.
+      if (data.verificationToken) saveSession(data.email || s.email, data.verificationToken);
+      $('loading-wrap').style.display='none';
       $('verify-wrap').style.display='none'; $('list-wrap').style.display='block';
       $('who').textContent = 'Signed in as ' + data.email;
       const ev = data.events || [], pend = data.pendingInvites || [], past = data.pastEvents || [];
       $('events').innerHTML = '<h2 class="section">Your events</h2>' + (ev.length
-        ? ev.map(e => '<button type="button" class="event-row" data-event="' + esc(e.eventId) + '"><span class="t">' + esc(e.title) + '</span><div class="m">' + esc(e.formattedWhen) + ' · ' + (e.visibility === 'invite-only' ? 'Invite-only' : 'Public') + ' · ' + e.registrantCount + ' registered</div></button>').join('')
+        ? ev.map(e => '<button type="button" class="event-row" data-event="' + esc(e.eventId) + '" aria-label="Edit ' + esc(e.title) + '"><span class="main"><span class="t">' + esc(e.title) + '</span><span class="m">' + esc(e.formattedWhen) + ' · ' + (e.visibility === 'invite-only' ? 'Invite-only' : 'Public') + ' · ' + e.registrantCount + ' registered</span></span><span class="edit-label">✏️ Edit ›</span><span class="row-overlay"><span class="spinner"></span>Opening…</span></button>').join('')
         : '<p style="color:var(--text-muted)">No events yet — create your first event above.</p>');
       $('pending').innerHTML = pend.length
-        ? '<h2 class="section">Invitations</h2>' + pend.map(e => '<div class="event-row disabled"><span class="t">' + esc(e.title) + '</span><div class="m">' + esc(e.formattedWhen) + ' · invitation pending — check your email to accept</div></div>').join('')
+        ? '<h2 class="section">Invitations</h2>' + pend.map(e => '<div class="event-row disabled"><span class="main"><span class="t">' + esc(e.title) + '</span><span class="m">' + esc(e.formattedWhen) + ' · invitation pending — check your email to accept</span></span></div>').join('')
         : '';
       $('past').innerHTML = past.length
-        ? '<h2 class="section">Past events</h2>' + past.map(e => '<div class="event-row disabled"><span class="t">' + esc(e.title) + '</span><div class="m">' + esc(e.formattedWhen) + ' · ' + (e.status === 'cancelled' ? 'Cancelled' : 'Ended') + '</div></div>').join('')
+        ? '<h2 class="section">Past events</h2>' + past.map(e => '<div class="event-row disabled"><span class="main"><span class="t">' + esc(e.title) + '</span><span class="m">' + esc(e.formattedWhen) + ' · ' + (e.status === 'cancelled' ? 'Cancelled' : 'Ended') + '</span></span></div>').join('')
         : '';
       document.querySelectorAll('[data-event]').forEach(btn => btn.addEventListener('click', async () => {
-        btn.disabled = true;
+        // Loading overlay on the clicked row; block repeat/other clicks
+        // while the edit link is minted.
+        const rows = document.querySelectorAll('[data-event]');
+        rows.forEach(b => { b.disabled = true; });
+        btn.classList.add('loading'); btn.setAttribute('aria-busy', 'true');
         try {
           const r = await apiPost({ action:'getEditLinkForEvent', token:session().token, eventId:btn.dataset.event });
+          // Sliding expiry: store the renewed session token.
+          if (r.verificationToken) saveSession(session().email, r.verificationToken);
           if (r.success && r.editUrl) { location.href = r.editUrl; return; }
-          if (r.sessionExpired) { clearSession(); location.reload(); return; }
+          if (r.sessionExpired) { clearSession(); showVerify(); showAlert('error', 'Your session has expired. Please verify your email again.'); return; }
           showAlert('error', r.error || 'Could not open that event.');
         } catch (e) { showAlert('error', 'Could not open that event. Please try again.'); }
-        btn.disabled = false;
+        btn.classList.remove('loading'); btn.removeAttribute('aria-busy');
+        rows.forEach(b => { b.disabled = false; });
       }));
     }
 
@@ -230,6 +285,13 @@
       btn.disabled = false; btn.textContent = 'Verify Email';
     });
 
+    $('retry-btn').addEventListener('click', loadList);
+    // Back-button (bfcache) restore: clear any stuck row overlay.
+    window.addEventListener('pageshow', () => {
+      document.querySelectorAll('[data-event]').forEach(b => {
+        b.disabled = false; b.classList.remove('loading'); b.removeAttribute('aria-busy');
+      });
+    });
     if (session()) loadList();
   </script>
 </body>

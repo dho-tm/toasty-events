@@ -365,6 +365,25 @@
       });
       return res.json();
     }
+    // Sliding session expiry: arriving here with a session counts as
+    // activity, so renew it; if it has actually expired, fall back to
+    // the verify step instead of failing at Create.
+    if (verifiedEmail && verificationToken) {
+      apiPost({ action: 'refreshManageSession', token: verificationToken })
+        .then(data => {
+          if (data.success && data.verificationToken) {
+            verificationToken = data.verificationToken;
+            try { sessionStorage.setItem('toastyManageSession', JSON.stringify({ email: verifiedEmail.toLowerCase(), token: verificationToken })); } catch (e) {}
+          } else if (data.sessionExpired) {
+            verifiedEmail = ''; verificationToken = '';
+            try { sessionStorage.removeItem('toastyManageSession'); } catch (e) {}
+            $('form-wrap').style.display = 'none';
+            $('verify-wrap').style.display = 'block';
+            showAlert('error', 'Your session has expired. Please verify your email again.');
+          }
+        })
+        .catch(() => {});
+    }
     $('send-code-btn').addEventListener('click', async () => {
       $('alert').style.display = 'none';
       const email = $('f-organizer-email').value.trim();
@@ -458,6 +477,11 @@
         });
         const data = await res.json();
         if (data.success) {
+          // Sliding expiry: store the renewed session token.
+          if (data.verificationToken) {
+            verificationToken = data.verificationToken;
+            try { sessionStorage.setItem('toastyManageSession', JSON.stringify({ email: verifiedEmail.toLowerCase(), token: verificationToken })); } catch (e) {}
+          }
           $('form-wrap').style.display = 'none';
           $('done').innerHTML =
             '<h2 style="margin-bottom:0.75rem">Your event is live 🎉</h2>' +

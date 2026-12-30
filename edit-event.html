@@ -726,6 +726,24 @@
       }
     });
 
+    // Sliding session expiry: arriving here from Create / Manage counts
+    // as activity, so renew the 2-hour session in the background.
+    // Emailed-link visitors have no session and are unaffected; any
+    // failure is silent (the edit link itself still works).
+    (async function refreshManageSession() {
+      try {
+        const s = JSON.parse(sessionStorage.getItem('toastyManageSession') || 'null');
+        if (!s || !s.token) return;
+        const res = await apiPost({ action: 'refreshManageSession', token: s.token });
+        if (res.success && res.verificationToken) {
+          sessionStorage.setItem('toastyManageSession',
+            JSON.stringify({ email: res.email || s.email, token: res.verificationToken }));
+        } else if (res.sessionExpired) {
+          sessionStorage.removeItem('toastyManageSession');
+        }
+      } catch (e) {}
+    })();
+
     loadEvent();
   </script>
 </body>
