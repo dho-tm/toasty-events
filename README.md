@@ -32,7 +32,8 @@ meetings — and for people to sign up and actually show up.
 2. Click **Subscribe / Register** on an event and enter your email
    and name. First time? We'll email a short code to confirm your
    address (check your junk folder if you don't see it) — after that,
-   registering is instant.
+   registering is instant. Signed in (see below)? Registering is one
+   click, with your name and email already filled in.
 3. The full location or web conference link appears on screen, with
    calendar options. There's no confirmation email to dig for.
 4. You'll get one reminder shortly before the event starts, with a
@@ -70,5 +71,15 @@ organizer from there for a while afterwards.
 6. Set a capacity if the room is limited; registration closes when
    it's full. If you cancel or change the time or place, registrants
    are emailed automatically.
+
+### Your account
+
+Anyone can have an account — there's no password. Click
+**Create / Manage Events** and confirm your email with the code we
+send you; that signs you in for this browser tab. While signed in,
+an **Account** menu in the upper-right corner of every page lets you
+jump to your events, create an event, set your name (used for
+one-click registration), or log out. Your session stays active while
+you use it and expires after 2 hours away, or when you close the tab.
 
 Problems or questions? [Report an issue](https://github.com/dho-tm/toasty-events/issues).

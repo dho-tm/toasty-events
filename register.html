@@ -108,10 +108,154 @@
     footer { margin-top: 2rem; text-align: center; }
     footer a { color: var(--text-muted); }
       a { overflow-wrap: anywhere; word-break: break-word; }
+    /* Account corner (Version 32) */
+    #acct-corner { position:relative; display:flex; justify-content:flex-end; margin-bottom:1rem; }
+    #acct-btn { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; background:var(--card-bg); color:var(--text-main); border:1px solid var(--card-border); border-radius:999px; padding:0.45rem 1rem; font-size:0.92rem; font-family:inherit; cursor:pointer; }
+    #acct-btn:hover { border-color:var(--primary); }
+    #acct-menu, #acct-settings { position:absolute; top:calc(100% + 0.5rem); right:0; z-index:60; width:min(300px, calc(100vw - 2rem)); background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; padding:0.5rem; box-shadow:0 12px 32px rgba(0,0,0,0.45); }
+    #acct-menu a, #acct-menu button { display:block; width:100%; box-sizing:border-box; text-align:left; background:none; border:none; color:var(--text-main); font-family:inherit; font-size:1rem; padding:0.65rem 0.8rem; border-radius:8px; cursor:pointer; text-decoration:none; }
+    #acct-menu a:hover, #acct-menu button:hover { background:rgba(99,102,241,0.15); }
+    #acct-settings { padding:1rem; }
+    #acct-settings label { display:block; font-weight:600; margin-bottom:0.5rem; }
+    #acct-settings input { width:100%; box-sizing:border-box; padding:0.7rem 0.9rem; border-radius:10px; border:1px solid var(--card-border); background:var(--bg); color:var(--text-main); font-size:1rem; font-family:inherit; margin-bottom:0.6rem; }
+    #acct-settings-msg { color:var(--text-muted); font-size:0.9rem; min-height:1.2em; margin-bottom:0.8rem; }
+    .acct-settings-row { display:flex; gap:0.6rem; }
+    .acct-settings-row button { flex:1; padding:0.65rem 0.8rem; border-radius:10px; border:1px solid var(--card-border); background:var(--bg); color:var(--text-main); font-family:inherit; font-size:0.95rem; font-weight:600; cursor:pointer; }
+    #acct-save-btn { background:linear-gradient(135deg, var(--primary), var(--primary-hover)); border:none; color:white; }
+    .acct-settings-row button:disabled { opacity:0.5; cursor:not-allowed; }
   </style>
 </head>
 <body>
   <div class="container">
+  <!-- Account corner (Version 32): shown only when signed in. -->
+  <div id="acct-corner" style="display:none;">
+    <button type="button" id="acct-btn" aria-haspopup="true" aria-expanded="false"></button>
+    <div id="acct-menu" role="menu" style="display:none;">
+      <a role="menuitem" href="manage.html">My events</a>
+      <a role="menuitem" href="create-event.html">Create event</a>
+      <button type="button" role="menuitem" id="acct-settings-btn">Account settings</button>
+      <button type="button" role="menuitem" id="acct-logout-btn">Log out</button>
+    </div>
+    <div id="acct-settings" style="display:none;">
+      <label for="acct-name">Your name</label>
+      <input type="text" id="acct-name" autocomplete="name" maxlength="100" placeholder="Shown when you register">
+      <p id="acct-settings-msg" role="status"></p>
+      <div class="acct-settings-row">
+        <button type="button" id="acct-save-btn">Save name</button>
+        <button type="button" id="acct-cancel-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function () {
+    var API = 'https://script.google.com/macros/s/AKfycbxiVWpvAKU0YfO9w_xU2h-A05HxW1IOcMHXV0GdP8OxA5uoh9vwJ4PiIEgQ7OMfN2dO0g/exec';
+    var corner = document.getElementById('acct-corner');
+    var btn = document.getElementById('acct-btn');
+    var menu = document.getElementById('acct-menu');
+    var settings = document.getElementById('acct-settings');
+    function readSession() {
+      try { return JSON.parse(sessionStorage.getItem('toastyManageSession') || 'null'); }
+      catch (e) { return null; }
+    }
+    function writeSession(email, token, name) {
+      try {
+        sessionStorage.setItem('toastyManageSession',
+          JSON.stringify({ email: email, token: token, name: name || '' }));
+      } catch (e) {}
+    }
+    function render() {
+      var s = readSession();
+      if (!s || !s.email || !s.token) { corner.style.display = 'none'; return; }
+      btn.textContent = 'Account: ' + s.email + ' \u25be';
+      corner.style.display = 'flex';
+    }
+    function closeAll() {
+      menu.style.display = 'none'; settings.style.display = 'none';
+      btn.setAttribute('aria-expanded', 'false');
+    }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = menu.style.display !== 'none' || settings.style.display !== 'none';
+      closeAll();
+      if (!open) { menu.style.display = 'block'; btn.setAttribute('aria-expanded', 'true'); }
+    });
+    document.addEventListener('click', function (e) {
+      if (!corner.contains(e.target)) closeAll();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeAll();
+    });
+    document.getElementById('acct-logout-btn').addEventListener('click', function () {
+      try {
+        sessionStorage.removeItem('toastyManageSession');
+      } catch (e) {}
+      location.href = './';
+    });
+    document.getElementById('acct-settings-btn').addEventListener('click', function () {
+      var s = readSession(); if (!s) return;
+      menu.style.display = 'none';
+      settings.style.display = 'block';
+      var input = document.getElementById('acct-name');
+      var msg = document.getElementById('acct-settings-msg');
+      input.value = s.name || '';
+      msg.textContent = 'Loading\u2026';
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'getAccount', token: s.token }) })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.success) {
+            writeSession(data.email || s.email, data.verificationToken || s.token, data.name || '');
+            input.value = data.name || '';
+            msg.textContent = data.name
+              ? 'This name is used when you register for events.'
+              : 'Add your name so registering takes one click.';
+            render();
+          } else if (data.sessionExpired) {
+            try { sessionStorage.removeItem('toastyManageSession'); } catch (e) {}
+            render(); closeAll();
+          } else {
+            msg.textContent = data.error || 'Could not load your account.';
+          }
+        })
+        .catch(function () { msg.textContent = 'Could not load your account. Please try again.'; });
+    });
+    document.getElementById('acct-cancel-btn').addEventListener('click', closeAll);
+    document.getElementById('acct-save-btn').addEventListener('click', function () {
+      var s = readSession(); if (!s) return;
+      var saveBtn = document.getElementById('acct-save-btn');
+      var msg = document.getElementById('acct-settings-msg');
+      var name = document.getElementById('acct-name').value.trim();
+      if (!name) { msg.textContent = 'Please enter a name.'; return; }
+      saveBtn.disabled = true; saveBtn.textContent = 'Saving\u2026';
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'setAccountName', token: s.token, name: name }) })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          saveBtn.disabled = false; saveBtn.textContent = 'Save name';
+          if (data.success) {
+            writeSession(data.email || s.email, data.verificationToken || s.token, data.name || name);
+            msg.textContent = 'Saved. Registering will use this name.';
+            render();
+            setTimeout(closeAll, 900);
+          } else if (data.sessionExpired) {
+            try { sessionStorage.removeItem('toastyManageSession'); } catch (e) {}
+            render(); closeAll();
+          } else {
+            msg.textContent = data.error || 'Could not save. Please try again.';
+          }
+        })
+        .catch(function () {
+          saveBtn.disabled = false; saveBtn.textContent = 'Save name';
+          msg.textContent = 'Could not save. Please try again.';
+        });
+    });
+    // Pages call this after sign-in / session renewal so the corner
+    // appears or updates without a reload.
+    window.toastyAccountRefresh = render;
+    render();
+  })();
+  </script>
+
     <header>
       <h1>Register</h1>
       <p>Sign up to see the full details and get a reminder.</p>
@@ -157,6 +301,38 @@
     }
 
     let pendingEmail = '';
+    // Signed-in account (Version 32), if a session exists in this tab.
+    let account = null;
+    function readSession() {
+      try { return JSON.parse(sessionStorage.getItem('toastyManageSession') || 'null'); }
+      catch (e) { return null; }
+    }
+    function saveSession(email, token, name) {
+      try { sessionStorage.setItem('toastyManageSession', JSON.stringify({ email, token, name: name || '' })); } catch (e) {}
+      if (window.toastyAccountRefresh) window.toastyAccountRefresh();
+    }
+    async function loadAccount() {
+      const s = readSession();
+      if (!s || !s.email || !s.token) return;
+      try {
+        const data = await apiPost({ action: 'getAccount', token: s.token });
+        if (data.success) {
+          account = { email: data.email || s.email, name: data.name || '', token: data.verificationToken || s.token };
+          // Fetching the account is activity: store the renewed token.
+          saveSession(account.email, account.token, account.name);
+        } else if (data.sessionExpired) {
+          try { sessionStorage.removeItem('toastyManageSession'); } catch (e) {}
+          if (window.toastyAccountRefresh) window.toastyAccountRefresh();
+          account = null;
+        } else {
+          account = { email: s.email, name: s.name || '', token: s.token };
+        }
+      } catch (e) {
+        // Offline-ish: fall back to the cached session; the backend
+        // still verifies the token at registration time.
+        account = { email: s.email, name: s.name || '', token: s.token };
+      }
+    }
 
     async function load() {
       const loader = document.getElementById('loader');
@@ -165,6 +341,7 @@
         loader.innerHTML = '<p>This page needs an event link. <a href="./" style="color:var(--primary)">Browse upcoming events</a> to register.</p>';
         return;
       }
+      const accountPromise = loadAccount();
       try {
         const res = await fetch(API_URL + '?action=event&id=' + encodeURIComponent(eventId));
         const data = await res.json();
@@ -178,6 +355,7 @@
             ' <a href="./" style="color:var(--primary)">Browse upcoming events</a>.</p>';
           return;
         }
+        await accountPromise;
         document.title = 'Register: ' + ev.title;
         const meta = [ev.formattedDateTime, ev.format, ev.city].filter(Boolean).join(' \u00b7 ');
         content.innerHTML =
@@ -185,27 +363,45 @@
           '<div class="event-title">' + esc(ev.title) + '</div>' +
           '<div class="event-meta">' + esc(meta) + '</div>' +
           (ev.description ? '<div class="event-desc">' + esc(ev.description) + '</div>' : '') +
-          '<p class="hint">Register with your name and email to see the full location / joining details. ' +
-          'First time registering? We will email you a short code to confirm your address - check your junk folder if it does not show up. ' +
-          'We will send one reminder about an hour before the event.</p>' +
-          '<label class="field-label" for="reg-name">Your name</label>' +
-          '<input type="text" id="reg-name" autocomplete="name" required>' +
-          '<label class="field-label" for="reg-email">Your email</label>' +
-          '<input type="email" id="reg-email" autocomplete="email" required>' +
-          '<div class="hp" aria-hidden="true"><label>Website<input type="text" id="reg-website" tabindex="-1" autocomplete="off"></label></div>' +
-          '<button class="btn" id="reg-btn" type="button">Register</button>' +
-          '<div id="code-step" style="display:none; margin-top:1.5rem;">' +
-          '<label class="field-label" for="reg-code">Verification code</label>' +
-          '<input type="text" id="reg-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">' +
-          '<div class="btn-row">' +
-          '<button class="btn" id="code-btn" type="button">Confirm code</button>' +
-          '<button class="btn secondary" id="resend-btn" type="button">Resend code</button>' +
-          '</div></div>';
+          (account && account.name
+            ? '<p class="hint">You are signed in, so registering is one click. ' +
+              'The full location / joining details appear right away, and we will send ' +
+              'one reminder about an hour before the event.</p>' +
+              '<div class="hp" aria-hidden="true"><label>Website<input type="text" id="reg-website" tabindex="-1" autocomplete="off"></label></div>' +
+              '<button class="btn" id="reg-btn" type="button">Register as ' + esc(account.name) +
+              ' (' + esc(account.email) + ')</button>'
+            : account
+            ? '<p class="hint">You are signed in as ' + esc(account.email) + '. ' +
+              'Add your name once and we will remember it for next time. The full ' +
+              'location / joining details appear right away, and we will send one ' +
+              'reminder about an hour before the event.</p>' +
+              '<label class="field-label" for="reg-name">Your name</label>' +
+              '<input type="text" id="reg-name" autocomplete="name" required>' +
+              '<div class="hp" aria-hidden="true"><label>Website<input type="text" id="reg-website" tabindex="-1" autocomplete="off"></label></div>' +
+              '<button class="btn" id="reg-btn" type="button">Register</button>'
+            : '<p class="hint">Register with your name and email to see the full location / joining details. ' +
+              'First time registering? We will email you a short code to confirm your address - check your junk folder if it does not show up. ' +
+              'We will send one reminder about an hour before the event.</p>' +
+              '<label class="field-label" for="reg-name">Your name</label>' +
+              '<input type="text" id="reg-name" autocomplete="name" required>' +
+              '<label class="field-label" for="reg-email">Your email</label>' +
+              '<input type="email" id="reg-email" autocomplete="email" required>' +
+              '<div class="hp" aria-hidden="true"><label>Website<input type="text" id="reg-website" tabindex="-1" autocomplete="off"></label></div>' +
+              '<button class="btn" id="reg-btn" type="button">Register</button>' +
+              '<div id="code-step" style="display:none; margin-top:1.5rem;">' +
+              '<label class="field-label" for="reg-code">Verification code</label>' +
+              '<input type="text" id="reg-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">' +
+              '<div class="btn-row">' +
+              '<button class="btn" id="code-btn" type="button">Confirm code</button>' +
+              '<button class="btn secondary" id="resend-btn" type="button">Resend code</button>' +
+              '</div></div>');
         loader.style.display = 'none';
         content.style.display = 'block';
         document.getElementById('reg-btn').addEventListener('click', register);
-        document.getElementById('code-btn').addEventListener('click', confirmCode);
-        document.getElementById('resend-btn').addEventListener('click', register);
+        const codeBtn = document.getElementById('code-btn');
+        if (codeBtn) codeBtn.addEventListener('click', confirmCode);
+        const resendBtn = document.getElementById('resend-btn');
+        if (resendBtn) resendBtn.addEventListener('click', register);
       } catch (err) {
         loader.innerHTML = '<p>Could not load this event. Please try again in a moment.</p>';
       }
@@ -214,7 +410,7 @@
     function renderSuccess(data) {
       const d = data.details || {};
       document.getElementById('content').innerHTML =
-        '<div class="event-title">You\'re registered \u{1F389}</div>' +
+        '<div class="event-title">' + (data.alreadyRegistered ? 'You\'re already registered' : 'You\'re registered \u{1F389}') + '</div>' +
         '<p class="hint">' + esc(data.message || '') + '</p>' +
         (d.title ? '<div class="event-title" style="font-size:1.25rem;">' + esc(d.title) + '</div>' : '') +
         (d.formattedWhen ? '<p class="detail-row"><strong>When:</strong> ' + esc(d.formattedWhen) + '</p>' : '') +
@@ -234,24 +430,43 @@
     async function register() {
       hideAlert();
       const btn = document.getElementById('reg-btn');
-      const name = document.getElementById('reg-name').value.trim();
-      const email = document.getElementById('reg-email').value.trim();
+      const nameEl = document.getElementById('reg-name');
+      const emailEl = document.getElementById('reg-email');
+      const name = account && account.name ? account.name : (nameEl ? nameEl.value.trim() : '');
+      const email = account ? account.email : (emailEl ? emailEl.value.trim() : '');
       const website = document.getElementById('reg-website').value;
       if (!name || !email) {
-        showAlert('error', 'Please enter your name and email.');
+        showAlert('error', account ? 'Please enter your name.' : 'Please enter your name and email.');
         return;
       }
+      const btnLabel = btn.textContent;
       btn.disabled = true;
       btn.textContent = 'Registering\u2026';
       try {
-        const data = await apiPost({ action: 'registerForEvent', eventId, name, email, website });
+        const payload = { action: 'registerForEvent', eventId, name, email, website };
+        if (account) payload.sessionToken = account.token;
+        const data = await apiPost(payload);
+        // Registering renews the account session; a name typed here
+        // may have been saved to the account.
+        if (account && data.verificationToken) {
+          account.token = data.verificationToken;
+          if (data.accountName) account.name = data.accountName;
+          saveSession(account.email, account.token, account.name);
+        }
+        if (data.sessionExpired) {
+          try { sessionStorage.removeItem('toastyManageSession'); } catch (e) {}
+          account = null;
+          showAlert('error', 'Your session has expired. Reloading so you can register with your email…');
+          setTimeout(() => location.reload(), 1400);
+          return;
+        }
         if (data.success && data.needsCode) {
           pendingEmail = email;
           document.getElementById('code-step').style.display = 'block';
           showAlert('success', data.message);
           document.getElementById('reg-code').focus();
           btn.disabled = false;
-          btn.textContent = 'Register';
+          btn.textContent = btnLabel;
         } else if (data.success && data.details) {
           renderSuccess(data);
         } else if (data.success && data.alreadyRegistered) {
@@ -270,16 +485,16 @@
         } else if (data.success) {
           showAlert('success', data.message || 'You are registered.');
           btn.disabled = false;
-          btn.textContent = 'Register';
+          btn.textContent = btnLabel;
         } else {
           showAlert('error', data.error || 'Registration failed. Please try again.');
           btn.disabled = false;
-          btn.textContent = 'Register';
+          btn.textContent = btnLabel;
         }
       } catch (err) {
         showAlert('error', 'Registration failed. Please try again.');
         btn.disabled = false;
-        btn.textContent = 'Register';
+        btn.textContent = btnLabel;
       }
     }
 

@@ -116,10 +116,154 @@
     .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
     footer { margin-top: 2rem; text-align: center; }
     footer a { color: var(--text-muted); }
+    /* Account corner (Version 32) */
+    #acct-corner { position:relative; display:flex; justify-content:flex-end; margin-bottom:1rem; }
+    #acct-btn { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; background:var(--card-bg); color:var(--text-main); border:1px solid var(--card-border); border-radius:999px; padding:0.45rem 1rem; font-size:0.92rem; font-family:inherit; cursor:pointer; }
+    #acct-btn:hover { border-color:var(--primary); }
+    #acct-menu, #acct-settings { position:absolute; top:calc(100% + 0.5rem); right:0; z-index:60; width:min(300px, calc(100vw - 2rem)); background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; padding:0.5rem; box-shadow:0 12px 32px rgba(0,0,0,0.45); }
+    #acct-menu a, #acct-menu button { display:block; width:100%; box-sizing:border-box; text-align:left; background:none; border:none; color:var(--text-main); font-family:inherit; font-size:1rem; padding:0.65rem 0.8rem; border-radius:8px; cursor:pointer; text-decoration:none; }
+    #acct-menu a:hover, #acct-menu button:hover { background:rgba(99,102,241,0.15); }
+    #acct-settings { padding:1rem; }
+    #acct-settings label { display:block; font-weight:600; margin-bottom:0.5rem; }
+    #acct-settings input { width:100%; box-sizing:border-box; padding:0.7rem 0.9rem; border-radius:10px; border:1px solid var(--card-border); background:var(--bg); color:var(--text-main); font-size:1rem; font-family:inherit; margin-bottom:0.6rem; }
+    #acct-settings-msg { color:var(--text-muted); font-size:0.9rem; min-height:1.2em; margin-bottom:0.8rem; }
+    .acct-settings-row { display:flex; gap:0.6rem; }
+    .acct-settings-row button { flex:1; padding:0.65rem 0.8rem; border-radius:10px; border:1px solid var(--card-border); background:var(--bg); color:var(--text-main); font-family:inherit; font-size:0.95rem; font-weight:600; cursor:pointer; }
+    #acct-save-btn { background:linear-gradient(135deg, var(--primary), var(--primary-hover)); border:none; color:white; }
+    .acct-settings-row button:disabled { opacity:0.5; cursor:not-allowed; }
   </style>
 </head>
 <body>
   <div class="container">
+  <!-- Account corner (Version 32): shown only when signed in. -->
+  <div id="acct-corner" style="display:none;">
+    <button type="button" id="acct-btn" aria-haspopup="true" aria-expanded="false"></button>
+    <div id="acct-menu" role="menu" style="display:none;">
+      <a role="menuitem" href="manage.html">My events</a>
+      <a role="menuitem" href="create-event.html">Create event</a>
+      <button type="button" role="menuitem" id="acct-settings-btn">Account settings</button>
+      <button type="button" role="menuitem" id="acct-logout-btn">Log out</button>
+    </div>
+    <div id="acct-settings" style="display:none;">
+      <label for="acct-name">Your name</label>
+      <input type="text" id="acct-name" autocomplete="name" maxlength="100" placeholder="Shown when you register">
+      <p id="acct-settings-msg" role="status"></p>
+      <div class="acct-settings-row">
+        <button type="button" id="acct-save-btn">Save name</button>
+        <button type="button" id="acct-cancel-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function () {
+    var API = 'https://script.google.com/macros/s/AKfycbxiVWpvAKU0YfO9w_xU2h-A05HxW1IOcMHXV0GdP8OxA5uoh9vwJ4PiIEgQ7OMfN2dO0g/exec';
+    var corner = document.getElementById('acct-corner');
+    var btn = document.getElementById('acct-btn');
+    var menu = document.getElementById('acct-menu');
+    var settings = document.getElementById('acct-settings');
+    function readSession() {
+      try { return JSON.parse(sessionStorage.getItem('toastyManageSession') || 'null'); }
+      catch (e) { return null; }
+    }
+    function writeSession(email, token, name) {
+      try {
+        sessionStorage.setItem('toastyManageSession',
+          JSON.stringify({ email: email, token: token, name: name || '' }));
+      } catch (e) {}
+    }
+    function render() {
+      var s = readSession();
+      if (!s || !s.email || !s.token) { corner.style.display = 'none'; return; }
+      btn.textContent = 'Account: ' + s.email + ' \u25be';
+      corner.style.display = 'flex';
+    }
+    function closeAll() {
+      menu.style.display = 'none'; settings.style.display = 'none';
+      btn.setAttribute('aria-expanded', 'false');
+    }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = menu.style.display !== 'none' || settings.style.display !== 'none';
+      closeAll();
+      if (!open) { menu.style.display = 'block'; btn.setAttribute('aria-expanded', 'true'); }
+    });
+    document.addEventListener('click', function (e) {
+      if (!corner.contains(e.target)) closeAll();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeAll();
+    });
+    document.getElementById('acct-logout-btn').addEventListener('click', function () {
+      try {
+        sessionStorage.removeItem('toastyManageSession');
+      } catch (e) {}
+      location.href = './';
+    });
+    document.getElementById('acct-settings-btn').addEventListener('click', function () {
+      var s = readSession(); if (!s) return;
+      menu.style.display = 'none';
+      settings.style.display = 'block';
+      var input = document.getElementById('acct-name');
+      var msg = document.getElementById('acct-settings-msg');
+      input.value = s.name || '';
+      msg.textContent = 'Loading\u2026';
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'getAccount', token: s.token }) })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.success) {
+            writeSession(data.email || s.email, data.verificationToken || s.token, data.name || '');
+            input.value = data.name || '';
+            msg.textContent = data.name
+              ? 'This name is used when you register for events.'
+              : 'Add your name so registering takes one click.';
+            render();
+          } else if (data.sessionExpired) {
+            try { sessionStorage.removeItem('toastyManageSession'); } catch (e) {}
+            render(); closeAll();
+          } else {
+            msg.textContent = data.error || 'Could not load your account.';
+          }
+        })
+        .catch(function () { msg.textContent = 'Could not load your account. Please try again.'; });
+    });
+    document.getElementById('acct-cancel-btn').addEventListener('click', closeAll);
+    document.getElementById('acct-save-btn').addEventListener('click', function () {
+      var s = readSession(); if (!s) return;
+      var saveBtn = document.getElementById('acct-save-btn');
+      var msg = document.getElementById('acct-settings-msg');
+      var name = document.getElementById('acct-name').value.trim();
+      if (!name) { msg.textContent = 'Please enter a name.'; return; }
+      saveBtn.disabled = true; saveBtn.textContent = 'Saving\u2026';
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'setAccountName', token: s.token, name: name }) })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          saveBtn.disabled = false; saveBtn.textContent = 'Save name';
+          if (data.success) {
+            writeSession(data.email || s.email, data.verificationToken || s.token, data.name || name);
+            msg.textContent = 'Saved. Registering will use this name.';
+            render();
+            setTimeout(closeAll, 900);
+          } else if (data.sessionExpired) {
+            try { sessionStorage.removeItem('toastyManageSession'); } catch (e) {}
+            render(); closeAll();
+          } else {
+            msg.textContent = data.error || 'Could not save. Please try again.';
+          }
+        })
+        .catch(function () {
+          saveBtn.disabled = false; saveBtn.textContent = 'Save name';
+          msg.textContent = 'Could not save. Please try again.';
+        });
+    });
+    // Pages call this after sign-in / session renewal so the corner
+    // appears or updates without a reload.
+    window.toastyAccountRefresh = render;
+    render();
+  })();
+  </script>
+
     <header>
       <h1>Create Event</h1>
       <p>Publish an event and get a registration link to share. No account needed — your organizer links arrive by email.</p>
@@ -373,10 +517,11 @@
         .then(data => {
           if (data.success && data.verificationToken) {
             verificationToken = data.verificationToken;
-            try { sessionStorage.setItem('toastyManageSession', JSON.stringify({ email: verifiedEmail.toLowerCase(), token: verificationToken })); } catch (e) {}
+            try { const prev = JSON.parse(sessionStorage.getItem('toastyManageSession') || 'null'); sessionStorage.setItem('toastyManageSession', JSON.stringify({ email: verifiedEmail.toLowerCase(), token: verificationToken, name: (prev && prev.name) || '' })); } catch (e) {}
           } else if (data.sessionExpired) {
             verifiedEmail = ''; verificationToken = '';
             try { sessionStorage.removeItem('toastyManageSession'); } catch (e) {}
+            if (window.toastyAccountRefresh) window.toastyAccountRefresh();
             $('form-wrap').style.display = 'none';
             $('verify-wrap').style.display = 'block';
             showAlert('error', 'Your session has expired. Please verify your email again.');
@@ -418,7 +563,8 @@
         if (data.success) {
           verifiedEmail = email;
           verificationToken = data.verificationToken;
-          try { sessionStorage.setItem('toastyManageSession', JSON.stringify({ email: email.toLowerCase(), token: verificationToken })); } catch (e) {}
+          try { sessionStorage.setItem('toastyManageSession', JSON.stringify({ email: email.toLowerCase(), token: verificationToken, name: '' })); } catch (e) {}
+          if (window.toastyAccountRefresh) window.toastyAccountRefresh();
           $('verify-wrap').style.display = 'none';
           $('form-wrap').style.display = 'block';
           $('verified-note').textContent = 'Organizer: ' + verifiedEmail + ' (verified). Your manage link will be emailed here.';
@@ -480,7 +626,7 @@
           // Sliding expiry: store the renewed session token.
           if (data.verificationToken) {
             verificationToken = data.verificationToken;
-            try { sessionStorage.setItem('toastyManageSession', JSON.stringify({ email: verifiedEmail.toLowerCase(), token: verificationToken })); } catch (e) {}
+            try { const prev = JSON.parse(sessionStorage.getItem('toastyManageSession') || 'null'); sessionStorage.setItem('toastyManageSession', JSON.stringify({ email: verifiedEmail.toLowerCase(), token: verificationToken, name: (prev && prev.name) || '' })); } catch (e) {}
           }
           $('form-wrap').style.display = 'none';
           $('done').innerHTML =
